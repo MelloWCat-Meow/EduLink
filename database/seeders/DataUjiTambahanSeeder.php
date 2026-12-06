@@ -24,7 +24,8 @@ use Illuminate\Support\Str;
  *   siswa          :  3 + 27 = 30
  *   tutor          : 14 + 22 = 36  (30 berstatus terverifikasi)
  *
- * Jalankan SETELAH seeder utama:
+
+ * Kini sudah dipanggil otomatis oleh DatabaseSeeder. Untuk menjalankan sendiri (setelah seeder utama):
  *   php artisan migrate:fresh --seed
  *   php artisan db:seed --class=DataUjiTambahanSeeder
  *
