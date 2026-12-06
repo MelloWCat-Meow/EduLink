@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             MataPelajaranSeeder::class,
             TutorSeeder::class,
             PesananDemoSeeder::class,
+            DataUjiTambahanSeeder::class,
         ]);
     }
 }
