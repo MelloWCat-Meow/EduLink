@@ -241,8 +241,8 @@ class AlurPesanan
      * The tutor logs a session that took place: held, or held with the student
      * absent without notice. The parent then has 48 hours to confirm or
      * dispute it (KonfirmasiSesi). A session can be logged only once it has
-     * started; $periksaWaktu is false only for the demo simulation command
-     * and test helpers. A tutor who could not come does not log the session;
+     * started; $periksaWaktu is false only for test helpers. A tutor who
+     * could not come does not log the session;
      * they ask to reschedule it.
      */
     public function catatKehadiran(SesiPembelajaran $sesi, Kehadiran $kehadiran, ?string $catatan = null, bool $periksaWaktu = true, ?AkunPengguna $oleh = null): void

@@ -8,6 +8,7 @@ use App\Models\AkunPengguna;
 use App\Models\Tutor;
 use App\Notifications\Pemberitahuan;
 use App\Notifications\TautanResetKataSandi;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -60,47 +61,47 @@ class KataSandiTest extends TestCase
         $this->get(route('password.request'))->assertOk()->assertSee(route('tutor.aktivasi'), false);
     }
 
-    public function test_registered_and_unknown_emails_get_the_same_answer(): void
+    public function test_registered_and_unknown_emails_get_the_same_message(): void
     {
-        config(['edulink.mode_demo' => false]);
         Tutor::factory()->internal()->draf()->create(['kontak' => 'lestari@contoh.com']);
 
         $jawaban = [];
         foreach (['siti@contoh.com', 'tidak.ada@contoh.com', 'lestari@contoh.com'] as $email) {
             $response = $this->post(route('password.email'), ['kontak' => $email])->assertRedirect(route('password.request'));
-            $jawaban[] = [$response->getStatusCode(), session('status'), session()->has('tautan_demo')];
+            $jawaban[] = [$response->getStatusCode(), session('status')];
         }
 
-        $this->assertSame([[302, KataSandiController::PESAN_TERKIRIM, false]], array_values(array_unique($jawaban, SORT_REGULAR)));
+        $this->assertSame([[302, KataSandiController::PESAN_TERKIRIM]], array_values(array_unique($jawaban, SORT_REGULAR)));
         Notification::assertSentTimes(TautanResetKataSandi::class, 1);
         $this->assertSame(1, DB::table('password_reset_tokens')->where('kontak', 'siti@contoh.com')->count());
     }
 
-    public function test_mode_demo_shows_the_link_on_screen_only_with_the_flag_on(): void
+    public function test_the_link_is_shown_on_screen_in_production_and_still_emailed(): void
     {
-        config(['edulink.mode_demo' => true, 'edulink.tautan_di_layar' => true]);
-        $this->post(route('password.email'), ['kontak' => 'siti@contoh.com'])->assertSessionHas('tautan_demo');
-        $this->post(route('password.email'), ['kontak' => 'tidak.ada@contoh.com'])->assertSessionMissing('tautan_demo');
+        $this->app['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
-        // Past the broker's one-request-a-minute limit, so a link is really sent again.
-        $this->travel(2)->minutes();
-        config(['edulink.tautan_di_layar' => false]);
-        $this->post(route('password.email'), ['kontak' => 'siti@contoh.com'])->assertSessionMissing('tautan_demo');
-        $this->get(route('password.request'))->assertDontSee('lupa-kata-sandi/', false);
+        $this->followingRedirects()
+            ->post(route('password.email'), ['kontak' => 'siti@contoh.com'])
+            ->assertOk()
+            ->assertSeeText('Tautan Anda')
+            ->assertSee('lupa-kata-sandi/', false);
 
-        // The link still goes out by email (the mail log in the demo).
-        Notification::assertSentToTimes($this->siti, TautanResetKataSandi::class, 2);
+        $this->post(route('password.email'), ['kontak' => 'tidak.ada@contoh.com'])->assertSessionMissing('tautan_layar');
+
+        Notification::assertSentToTimes($this->siti, TautanResetKataSandi::class, 1);
     }
 
     public function test_an_admin_reset_link_is_never_shown_on_screen(): void
     {
-        config(['edulink.mode_demo' => true, 'edulink.tautan_di_layar' => true]);
+        $this->app['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $admin = AkunPengguna::factory()->admin()->create(['kontak' => 'admin@contoh.com']);
 
         $this->post(route('password.email'), ['kontak' => 'admin@contoh.com'])
             ->assertRedirect(route('password.request'))
             ->assertSessionHas('status', KataSandiController::PESAN_TERKIRIM)
-            ->assertSessionMissing('tautan_demo');
+            ->assertSessionMissing('tautan_layar');
 
         // Sent by email like any other account, just not shown.
         Notification::assertSentTo($admin, TautanResetKataSandi::class);

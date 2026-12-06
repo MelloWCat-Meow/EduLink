@@ -21,11 +21,13 @@ use App\Services\SaldoTutor;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
-class SeederDemoTest extends TestCase
+class SeederContohTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -45,6 +47,30 @@ class SeederDemoTest extends TestCase
 
         $this->assertSame(Peran::Admin, $admin->peran);
         $this->assertSame('admin@edulink.test', $admin->kontak);
+    }
+
+    /**
+     * railway.json runs db:seed on every deploy, so a second run must leave
+     * existing data alone: no duplicates and no overwritten accounts.
+     */
+    public function test_seeding_again_keeps_user_data_and_adds_nothing(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $baru = AkunPengguna::factory()->ortu()->create(['kontak' => 'pengguna.baru@contoh.com']);
+        $siti = AkunPengguna::query()->where('kontak', 'siti.aminah@edulink.test')->sole();
+        $siti->forceFill(['kredensial' => 'sandiBaru123'])->save();
+
+        $jumlah = fn (): array => collect(['akun_pengguna', 'siswa', 'tutor', 'pesanan', 'pembayaran', 'sesi_pembelajaran', 'mata_pelajaran'])
+            ->mapWithKeys(fn (string $tabel): array => [$tabel => DB::table($tabel)->count()])
+            ->all();
+        $sebelum = $jumlah();
+
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+
+        $this->assertSame($sebelum, $jumlah());
+        $this->assertModelExists($baru);
+        $this->assertTrue(Hash::check('sandiBaru123', $siti->refresh()->kredensial));
     }
 
     public function test_seeded_guardians_own_their_children_through_id_akun(): void
@@ -78,7 +104,8 @@ class SeederDemoTest extends TestCase
         $expected = collect(StatusPesanan::cases())->map->value->sort()->values()->all();
 
         $this->assertSame($expected, $statuses);
-        $this->assertSame(8, Tutor::query()->tampil()->count());
+        // 8 from TutorSeeder plus 22 from DataUjiTambahanSeeder (30 valid tutors for the UAT target).
+        $this->assertSame(30, Tutor::query()->tampil()->count());
         $this->assertSame(2, Tutor::query()->menungguVerifikasi()->count());
         $this->assertTrue(Pesanan::query()->where('status', StatusPesanan::Selesai)->whereDoesntHave('ulasan')->exists());
         $this->assertTrue(Pesanan::query()->where('status', StatusPesanan::Selesai)->whereHas('ulasan')->exists());
@@ -119,7 +146,7 @@ class SeederDemoTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $jumlah = Tutor::query()->get()->countBy(fn (Tutor $tutor): string => $tutor->status_verifikasi->value)->sortKeys()->all();
-        $this->assertSame(['draf' => 3, 'menunggu' => 2, 'perlu_perbaikan' => 1, 'terverifikasi' => 8], $jumlah);
+        $this->assertSame(['draf' => 3, 'menunggu' => 2, 'perlu_perbaikan' => 1, 'terverifikasi' => 30], $jumlah);
 
         $belumAktif = Tutor::query()->where('status', StatusTutor::Internal)->whereNull('id_akun')->where('status_verifikasi', StatusVerifikasiTutor::Draf)->pluck('kontak')->all();
         $this->assertSame(['lestari.putri@edulink.test', 'rahmat.saputra@edulink.test'], $belumAktif);

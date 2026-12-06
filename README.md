@@ -28,9 +28,9 @@ npm install
 npm run build
 ```
 
-`migrate:fresh --seed` menghapus semua tabel lalu mengisinya dengan data demo. Jalankan ulang kapan saja untuk kembali ke kondisi awal demo. Tanggal dalam data demo selalu relatif terhadap hari ini.
+`migrate:fresh --seed` menghapus semua tabel lalu mengisinya dengan data contoh. Jalankan ulang kapan saja untuk kembali ke kondisi awal. Tanggal dalam data contoh selalu relatif terhadap hari ini.
 
-Sertakan `--drop-views` setiap kali menjalankan `migrate:fresh` secara manual. Database punya tiga view laporan, dan tanpa opsi itu `migrate:fresh` tidak menghapusnya. (`edulink:siapkan-demo` sudah menyertakannya.) Untuk melihat isi view dari klien SQL:
+Sertakan `--drop-views` setiap kali menjalankan `migrate:fresh` secara manual. Database punya tiga view laporan, dan tanpa opsi itu `migrate:fresh` tidak menghapusnya. (`edulink:atur-ulang-data` sudah menyertakannya.) Untuk melihat isi view dari klien SQL:
 
 ```sql
 SELECT * FROM v_tingkat_keberhasilan_pembayaran;
@@ -61,70 +61,74 @@ php artisan schedule:work
 | `edulink:konfirmasi-otomatis` | setiap jam | Mengonfirmasi otomatis sesi yang tidak dikonfirmasi atau disanggah orang tua dalam 48 jam setelah dicatat tutor. |
 | `edulink:pengingat-sesi` | setiap hari 07.00 | Mengirim pengingat H-1 ke orang tua dan tutor, sekali per sesi. Tutor diingatkan kalau tautan meeting sesi besok belum diisi. |
 
-Pelepasan slot kedaluwarsa juga terjadi otomatis setiap kali halaman membaca pesanan atau jadwal, jadi demo tetap benar walaupun `schedule:work` tidak berjalan.
+Kalau `schedule:work` tidak berjalan (misalnya di Railway dengan satu service web saja), tugas-tugas itu tetap jalan:
+
+- Pelepasan slot kedaluwarsa terjadi setiap kali halaman membaca pesanan atau jadwal.
+- Tiga tugas lainnya dijalankan setelah halaman mana pun selesai dikirim, paling banyak sekali per menit (middleware `JalankanTugasTerjadwal`). Bedanya, pengingat H-1 terkirim saat ada kunjungan pertama, tidak tepat pukul 07.00, dan konfirmasi otomatis bisa terlambat sampai ada yang membuka aplikasi.
+
+Semua tugas aman dijalankan lebih dari sekali, jadi cadangan ini tidak bentrok dengan `schedule:work`.
 
 Email (tautan aktivasi, reset kata sandi, notifikasi penting) memakai mailer `log` dan tercatat di `storage/logs/laravel.log`.
 
-## Mode demo
+## Layanan yang disimulasikan
 
-Pembayaran disimulasikan: tidak ada payment gateway sungguhan yang tersambung. Sesi online memakai tautan Google Meet, Zoom, atau layanan lain milik tutor sendiri, yang dibagikan tutor dari detail pesanan; EduLink tidak menjalankan layanan video. Mode demo diatur lewat `EDULINK_MODE_DEMO` di `.env`:
+EduLink versi Beta tidak tersambung ke layanan luar sungguhan. Perilaku di bawah ini sama di semua lingkungan (`local`, `production`, `testing`); tidak ada saklar untuk mematikannya.
 
-- Kosong, tidak diisi, atau nilai yang tidak dikenali: aktif kalau `APP_ENV` bernilai `local` atau `testing`, mati di environment lain.
-- `true`, `1`, `on`, atau `yes`: aktif di mana saja, termasuk hosting atau ngrok dengan `APP_ENV=production` untuk presentasi.
-- `false`, `0`, `off`, atau `no`: mati.
+- **Pembayaran.** Tidak ada payment gateway. Tombol **Bayar** di detail pesanan membuka halaman **Konfirmasi pembayaran** (`/pembayaran/{id}/konfirmasi`) yang menampilkan nomor pesanan, tutor, jumlah sesi, total, dan biaya layanan, dengan catatan "Simulasi pembayaran - tidak ada uang asli". **Konfirmasi pembayaran** menandai pesanan dibayar; **Gagalkan pembayaran** meniru pembayaran yang ditolak, dan orang tua bisa mencoba lagi sebelum batas waktu. Keduanya diproses oleh `PemrosesPembayaran`, layanan yang sama dengan webhook gateway, sehingga aturannya sama: pembayaran setelah batas waktu ditolak dan pesanannya dibatalkan, klik ganda tidak membuat pembayaran ganda, hanya orang tua pemilik pesanan yang bisa membayar, dan komisi dikunci saat pesanan dibayar.
+- **Webhook gateway.** `POST /webhooks/payment` tetap ada untuk gateway yang disambungkan kelak dan diperiksa dengan tanda tangan HMAC (`APP_KEY`). Halaman pembayaran tidak memakainya.
+- **Email.** Tautan aktivasi tutor internal dan tautan reset kata sandi dikirim lewat mailer yang dikonfigurasi (`log`), **dan** ditampilkan di layar setelah formulir dikirim, karena belum ada kotak masuk sungguhan. Tautan reset untuk akun admin tidak pernah ditampilkan di layar.
+- **Layanan video.** Sesi online memakai tautan Google Meet, Zoom, atau layanan lain milik tutor sendiri, yang dibagikan tutor dari detail pesanan.
 
-Test selalu berjalan dengan mode demo aktif (diatur di `phpunit.xml`), apa pun isi `.env` Anda.
+> **Peringatan.** Karena tautan reset ditampilkan di layar, siapa pun yang membuka alamat publik aplikasi bisa mengganti kata sandi akun orang tua atau tutor mana pun cukup dengan mengetahui emailnya. Ini diterima untuk versi Beta dengan data fiktif. Jangan dipakai untuk data pengguna sungguhan sebelum email asli tersambung. Akun admin tetap aman karena tautannya hanya ada di log.
 
-Selama mode demo aktif:
-
-- Tombol **Bayar** membuka halaman gateway tiruan dengan pilihan Berhasil atau Gagal. Hasilnya dikirim ke `POST /webhooks/payment` dengan tanda tangan HMAC.
-- Tautan aktivasi tutor internal dan tautan reset kata sandi selalu "dikirim" lewat mailer `log`. Kalau `EDULINK_TAUTAN_DI_LAYAR=true`, tautan itu juga ditampilkan di layar dengan label "Mode demo", kecuali tautan reset akun admin, yang tidak pernah ditampilkan. Flag ini mati secara bawaan; nyalakan hanya saat demo di `localhost`.
-
-### Mengambil tautan dari log email
-
-Kalau tautan tidak ditampilkan di layar (flag mati, atau akun admin), ambil dari log setelah menekan tombol kirim:
+### Mengambil tautan admin dari log email
 
 ```bash
 # Tautan reset kata sandi terakhir
 grep -oE 'https?://[^"<> ]*/lupa-kata-sandi/[^"<> ]*' storage/logs/laravel.log | tail -1 | sed 's/&amp;/\&/g'
-
-# Tautan aktivasi tutor internal terakhir
-grep -oE 'https?://[^"<> ]*/aktivasi-tutor/[^"<> ]*' storage/logs/laravel.log | tail -1 | sed 's/&amp;/\&/g'
 ```
 
 Di Windows (PowerShell):
 
 ```powershell
-(Select-String -Path storage\logs\laravel.log -Pattern 'https?://[^"<> ]*/aktivasi-tutor/[^"<> ]*' -AllMatches).Matches.Value | Select-Object -Last 1 | ForEach-Object { $_ -replace '&amp;', '&' }
+(Select-String -Path storage\logs\laravel.log -Pattern 'https?://[^"<> ]*/lupa-kata-sandi/[^"<> ]*' -AllMatches).Matches.Value | Select-Object -Last 1 | ForEach-Object { $_ -replace '&amp;', '&' }
 ```
 
-Ganti `aktivasi-tutor` dengan `lupa-kata-sandi` untuk tautan reset. Buka tautannya lewat alamat yang sama dengan `APP_URL` (tautan aktivasi ditandatangani untuk alamat itu).
-- Perintah `edulink:simulasi-tutor` dan `edulink:simulasi-sesi` tersedia untuk demo cepat.
+Di Railway, log ada di tab **Deployments → Logs** kalau `LOG_CHANNEL=stderr`.
 
-## Menyiapkan presentasi
+## Mengatur ulang data
 
-Sebelum presentasi, siapkan ulang data demo:
+Untuk mengembalikan database ke data contoh (misalnya sebelum presentasi):
 
 ```bash
-php artisan edulink:siapkan-demo
+php artisan edulink:atur-ulang-data
 ```
 
-Perintah ini hanya berjalan di mode demo dan meminta konfirmasi, karena menghapus seluruh isi database. Isinya: `migrate:fresh --seed --drop-views`, menghapus berkas dokumen tutor contoh yang lama, membersihkan cache, lalu mencetak akun demo dan alamat halaman penting. Tanggal di data demo dihitung dari saat perintah dijalankan, sehingga selalu ada sesi hari ini, tagihan yang masih punya sisa waktu bayar, dan sesi yang menunggu konfirmasi orang tua. Jalankan pada hari presentasi, sebaiknya sebelum pukul 22.00 (setelah itu sesi "hari ini" tidak dibuat).
+Perintah ini menjalankan `migrate:fresh --seed`, sehingga **semua data dihapus**. Karena itu perintah meminta konfirmasi, dan di `APP_ENV=production` menolak berjalan kecuali diberi `--force` (opsi ini sekaligus melewati pertanyaan konfirmasi). Isinya: `migrate:fresh --seed --drop-views`, menghapus berkas dokumen tutor contoh yang lama, membersihkan cache, lalu mencetak akun contoh dan alamat halaman penting. Tanggal di data contoh dihitung dari saat perintah dijalankan, sehingga selalu ada sesi hari ini, tagihan yang masih punya sisa waktu bayar, dan sesi yang menunggu konfirmasi orang tua. Jalankan sebelum pukul 22.00 (setelah itu sesi "hari ini" tidak dibuat).
 
-Naskah demo langkah demi langkah ada di [docs/skenario-presentasi.md](docs/skenario-presentasi.md).
+Naskah presentasi langkah demi langkah ada di [docs/skenario-presentasi.md](docs/skenario-presentasi.md).
+
+## Deploy di Railway
+
+`railway.json` menjalankan `php artisan migrate --force` lalu `php artisan db:seed --force` sebelum setiap deploy. Seeder hanya mengisi data contoh kalau tabel `akun_pengguna` masih kosong, jadi deploy ulang tidak menggandakan atau menimpa data pengguna (diuji di `SeederContohTest`).
+
+Variabel env yang perlu diisi: `APP_KEY`, `APP_URL` (alamat Railway, dengan `https://`), `APP_ENV=production`, `APP_DEBUG=false`, `DB_*`, `TRUSTED_PROXIES=*`, `LOG_CHANNEL=stderr`, `MAIL_MAILER=log`, serta `EDULINK_ADDRESS`, `EDULINK_WHATSAPP`, `EDULINK_EMAIL_ADMIN`, dan `EDULINK_EMAIL_PRIVASI` bila ingin diganti.
+
+Scheduler (opsional, karena ada cadangan di atas): buat service kedua dari repo yang sama dengan **Custom Start Command** `php artisan schedule:work` dan variabel env yang sama dengan service web.
+
+Berkas yang diunggah tutor disimpan di `storage/app/private`. Tanpa **Volume** Railway yang dipasang di `/app/storage/app`, berkas itu hilang setiap deploy. Berkas yang hilang dibuka sebagai PDF berisi pemberitahuan "Berkas tidak ditemukan", bukan halaman galat.
 
 ### Presentasi lewat ngrok
 
 1. Jalankan `php artisan serve`, lalu `ngrok http 8000`.
-2. Di `.env`, isi `APP_URL` dengan alamat `https://....ngrok-free.app` dari ngrok, `EDULINK_MODE_DEMO=true`, `EDULINK_TAUTAN_DI_LAYAR=false`, dan `APP_DEBUG=false`. Alamat ngrok gratis berubah setiap kali ngrok dijalankan ulang, jadi perbarui `APP_URL` setiap kali.
-   - `EDULINK_TAUTAN_DI_LAYAR=false`: alamat ngrok bisa dibuka siapa saja, dan tautan reset di layar memungkinkan orang lain mengambil alih akun demo. Ambil tautan aktivasi atau reset dari log saat dibutuhkan (lihat "Mengambil tautan dari log email").
+2. Di `.env`, isi `APP_URL` dengan alamat `https://....ngrok-free.app` dari ngrok dan `APP_DEBUG=false`. Alamat ngrok gratis berubah setiap kali ngrok dijalankan ulang, jadi perbarui `APP_URL` setiap kali.
    - `APP_DEBUG=false`: kalau terjadi galat, pengunjung melihat halaman galat biasa, bukan stack trace dan potongan kode.
 3. Jalankan `npm run build`, **bukan** `npm run dev`. Selama dev server Vite berjalan, CSS dan JS diambil dari `localhost:5173`, yang tidak bisa dibuka dari perangkat lain, sehingga halaman tampil tanpa gaya.
-4. Jalankan `php artisan optimize:clear` (atau `edulink:siapkan-demo`) supaya perubahan `.env` terbaca.
+4. Jalankan `php artisan optimize:clear` supaya perubahan `.env` terbaca.
 
 Aplikasi mempercayai header `X-Forwarded-*` hanya dari proxy di mesin yang sama (`127.0.0.1`), yaitu agen ngrok, sehingga tautan, CSS, dan JS memakai `https`.
 
-## Akun demo
+## Akun contoh
 
 | Peran | Email | Kata sandi | Keadaan |
 |---|---|---|---|
@@ -142,11 +146,11 @@ Aplikasi mempercayai header `X-Forwarded-*` hanya dari proxy di mesin yang sama 
 
 ## Skenario demo
 
-Semua langkah lewat tampilan, tanpa perintah simulasi. Pakai dua jendela browser (atau satu jendela biasa dan satu jendela samaran) supaya bisa masuk sebagai dua peran sekaligus.
+Semua langkah lewat tampilan. Pakai dua jendela browser (atau satu jendela biasa dan satu jendela samaran) supaya bisa masuk sebagai dua peran sekaligus.
 
-1. **Orang tua memesan.** Masuk sebagai Siti, buka **Cari tutor**, pilih Andi Pratama, lalu **Pesan**. Pilih anak Raka, mapel Bahasa Inggris SMP, slot Kamis 19.00 (sengaja dibiarkan kosong di data demo), tanggal mulai, durasi, dan jumlah pertemuan. Periksa total, lalu konfirmasi.
+1. **Orang tua memesan.** Masuk sebagai Siti, buka **Cari tutor**, pilih Andi Pratama, lalu **Pesan**. Pilih anak Raka, mapel Bahasa Inggris SMP, slot Kamis 19.00 (sengaja dibiarkan kosong di data contoh), tanggal mulai, durasi, dan jumlah pertemuan. Periksa total, lalu konfirmasi.
 2. **Tutor menerima.** Masuk sebagai Andi. Lonceng notifikasi menunjukkan permintaan baru, dan Beranda menampilkan hitung mundur batas menjawab. Buka pesanan, lalu **Terima pesanan** (atau **Tolak** dengan alasan).
-3. **Orang tua membayar.** Kembali sebagai Siti, buka pesanan itu, pilih cara bayar, lalu **Bayar**. Di halaman gateway tiruan pilih **Berhasil** (pembayaran disimulasikan). Status menjadi Dibayar, jadwal sesi dibuat, dan tombol **Chat tutor via WhatsApp** muncul.
+3. **Orang tua membayar.** Kembali sebagai Siti, buka pesanan itu, pilih cara bayar, lalu **Bayar**. Di halaman **Konfirmasi pembayaran** periksa rinciannya, lalu tekan **Konfirmasi pembayaran** (simulasi, tidak ada uang asli). Status menjadi Dibayar, jadwal sesi dibuat, dan tombol **Chat tutor via WhatsApp** muncul.
 4. **Tutor membagikan tautan meeting.** Sebagai Andi, buka pesanan itu, isi **Tautan meeting pesanan** dengan tautan Google Meet atau Zoom miliknya. Tautan bisa diganti khusus untuk satu sesi. Sebelum diisi, Siti melihat "Tutor belum membagikan tautan meeting".
 5. **Jadwal ulang (opsional).** Di detail pesanan, salah satu pihak mengajukan jadwal ulang untuk sesi yang masih lebih dari 24 jam lagi; pihak lain menyetujui atau menolak.
 6. **Tutor mencatat sesi.** Masuk sebagai Rina, buka **Sesi**. Ada sesi IPA SD Nadia yang sudah lewat dan belum dicatat. Pilih **Terlaksana** (atau **Siswa tidak hadir**), tulis catatan materi, lalu simpan. Sesi menunggu konfirmasi orang tua, dan bagian Rina untuk sesi itu tampil sebagai **Dana ditahan** di **Pendapatan**.
@@ -161,20 +165,10 @@ Semua langkah lewat tampilan, tanpa perintah simulasi. Pakai dua jendela browser
    - **Pesanan:** batalkan pesanan yang sudah dibayar dengan alasan; biaya sesi yang belum dicatat otomatis masuk pengembalian dana.
    - **Kelola tutor** dan **Data pengguna:** ubah mata pelajaran, nonaktifkan atau aktifkan akun.
 
-### Mempercepat konfirmasi otomatis untuk demo
-
-Konfirmasi otomatis normalnya terjadi 48 jam setelah tutor mencatat sesi. Untuk demo, jalankan:
-
-```bash
-php artisan edulink:konfirmasi-otomatis --setelah=0
-```
-
-Semua sesi yang menunggu konfirmasi langsung dikonfirmasi otomatis, dan kedua pihak menerima notifikasi. Opsi `--setelah` (jumlah jam) hanya boleh diubah dari 48 saat mode demo aktif. Tanpa opsi, perintah ini sama dengan yang dijalankan terjadwal setiap jam.
-
 Alur pendaftaran tutor:
 
 - **Eksternal:** daftar di `/daftar-tutor`, isi lima langkah, kirim, lalu admin menyetujui di **Verifikasi tutor**. Tutor itu kemudian tampil di `/tutor`.
-- **Internal:** buka `/aktivasi-tutor` dengan `lestari.putri@edulink.test`, lalu buka tautan aktivasinya (di layar kalau `EDULINK_TAUTAN_DI_LAYAR=true`, atau dari log email), buat kata sandi, lengkapi tarif, kecamatan, dan jadwal, lalu kirim. Admin kemudian menyetujuinya.
+- **Internal:** buka `/aktivasi-tutor` dengan `lestari.putri@edulink.test`, lalu buka tautan aktivasi yang tampil di layar (juga tercatat di log email), buat kata sandi, lengkapi tarif, kecamatan, dan jadwal, lalu kirim. Admin kemudian menyetujuinya.
 
 ## Test
 

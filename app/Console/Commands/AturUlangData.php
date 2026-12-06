@@ -10,13 +10,13 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-#[Signature('edulink:siapkan-demo {--force : Lewati pertanyaan konfirmasi}')]
-#[Description('Siapkan ulang database dengan data demo untuk presentasi (khusus mode demo)')]
-class SiapkanDemo extends Command
+#[Signature('edulink:atur-ulang-data {--force : Wajib di APP_ENV=production; juga melewati pertanyaan konfirmasi}')]
+#[Description('Hapus semua data lalu isi ulang dengan data contoh (migrate:fresh --seed)')]
+class AturUlangData extends Command
 {
     /**
-     * The accounts to sign in with during the presentation, in the order they
-     * are used. Kept in step with the seeders by SiapkanDemoTest.
+     * The sample accounts to sign in with, in the order a walkthrough uses
+     * them. Kept in step with the seeders by AturUlangDataTest.
      *
      * @var list<array{0: string, 1: string, 2: string, 3: string}>
      */
@@ -32,15 +32,15 @@ class SiapkanDemo extends Command
 
     public function handle(): int
     {
-        if (! config('edulink.mode_demo')) {
-            $this->components->error('Perintah ini hanya boleh dijalankan di mode demo (EDULINK_MODE_DEMO=true), karena menghapus seluruh data.');
+        if ($this->laravel->environment('production') && ! $this->option('force')) {
+            $this->components->error('APP_ENV=production: perintah ini menghapus seluruh data pengguna. Jalankan dengan --force kalau memang itu yang diinginkan.');
 
             return self::FAILURE;
         }
 
         $database = DB::connection()->getDatabaseName();
 
-        if (! $this->option('force') && ! $this->confirm("Semua data di database \"{$database}\" akan dihapus dan diganti data demo. Lanjutkan?", false)) {
+        if (! $this->option('force') && ! $this->confirm("Semua data di database \"{$database}\" akan dihapus dan diganti data contoh. Lanjutkan?", false)) {
             $this->components->info('Dibatalkan. Tidak ada yang diubah.');
 
             return self::SUCCESS;
@@ -50,7 +50,7 @@ class SiapkanDemo extends Command
         Storage::disk('local')->deleteDirectory(BerkasContoh::FOLDER);
 
         foreach ([
-            'Membuat ulang tabel dan data demo' => ['migrate:fresh', ['--seed' => true, '--drop-views' => true, '--force' => true]],
+            'Membuat ulang tabel dan data contoh' => ['migrate:fresh', ['--seed' => true, '--drop-views' => true, '--force' => true]],
             'Membersihkan cache' => ['optimize:clear', []],
         ] as $langkah => [$perintah, $argumen]) {
             $berhasil = false;
@@ -66,7 +66,7 @@ class SiapkanDemo extends Command
         }
 
         $this->newLine();
-        $this->components->info('Data demo siap, relatif terhadap '.now()->translatedFormat('l, j F Y H.i').'.');
+        $this->components->info('Data contoh siap, relatif terhadap '.now()->translatedFormat('l, j F Y H.i').'.');
 
         $this->table(['Peran', 'Email', 'Kata sandi', 'Dipakai untuk'], self::AKUN);
 
@@ -83,8 +83,7 @@ class SiapkanDemo extends Command
         }
 
         $this->newLine();
-        $this->line('  Percepat konfirmasi otomatis sesi: <fg=yellow>php artisan edulink:konfirmasi-otomatis --setelah=0</>');
-        $this->line('  Alamat di atas memakai APP_URL ('.config('app.url').'). Untuk ngrok, isi APP_URL dengan alamat ngrok di .env.');
+        $this->line('  Alamat di atas memakai APP_URL ('.config('app.url').').');
 
         return self::SUCCESS;
     }

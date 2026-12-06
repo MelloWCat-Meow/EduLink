@@ -4,7 +4,7 @@ Daftar tampilan aplikasi untuk laporan dan untuk capture ke Figma (layer yang bi
 
 - **File Figma:** https://www.figma.com/design/MoyHIHQt2rvNSxVPxQRRYD
 - **Halaman Figma:** Orang Tua (`0:1`), Tutor (`47:2`), Admin (`47:3`). Halaman error dan halaman indeks tidak dibuat.
-- **Data:** `php artisan edulink:siapkan-demo --force`, dijalankan sebelum capture. ID pesanan dicari saat capture menurut keadaannya, karena nomor bisa berubah setiap data disiapkan ulang.
+- **Data:** `php artisan edulink:atur-ulang-data --force`, dijalankan sebelum capture. ID pesanan dicari saat capture menurut keadaannya, karena nomor bisa berubah setiap data disiapkan ulang.
 - **Lebar:** Desktop 1440 px, Mobile 375 px. Nama frame: `<kode> <nama> — Desktop/Mobile`.
 - **Kode:** PB publik, AU autentikasi, OT orang tua, TP pendaftaran tutor, TD dasbor tutor, AD admin.
 - **Status:** `belum`, `desktop` (baru versi desktop), `mobile` (baru versi mobile), `selesai` (keduanya), `gagal` (dengan alasan), `dilewati` (dengan alasan). Node Figma dicatat bila diketahui.
@@ -28,7 +28,7 @@ Urutan mengikuti alur: datang → mencari → masuk → memesan → membayar →
 | OT-03 | Form pesan tutor | `/tutor/{Andi}/pesan` | siti.aminah | Form kosong | 1 | selesai (Desktop `73:2`, Mobile `74:2`) |
 | OT-04 | Konfirmasi pesanan | `POST /tutor/{Andi}/pesan` | siti.aminah | Setelah Periksa pesanan (Raka, Bahasa Inggris SMP, Kamis 19.00) | 1 | selesai (Desktop `75:2`, Mobile `76:2`) |
 | OT-05 | Daftar pesanan | `/pesanan` | siti.aminah | Pesanan di semua status | 1 | selesai (Desktop `77:2`, Mobile `78:2`) |
-| OT-06 | Simulasi pembayaran | `/simulasi/pembayaran/{id}` | siti.aminah | Setelah klik Bayar pada pesanan menunggu pembayaran | 1 | selesai (Desktop `79:2`, Mobile `80:2`) |
+| OT-06 | Konfirmasi pembayaran | `/pembayaran/{id}/konfirmasi` | siti.aminah | Setelah klik Bayar pada pesanan menunggu pembayaran | 1 | selesai (Desktop `79:2`, Mobile `80:2`) |
 | OT-07 | Detail pesanan dibayar | `/pesanan/{Budi–Andi, sesi kemarin}` | budi.santoso | Sesi, tautan meeting, WhatsApp, kartu konfirmasi sesi | 1 | selesai (Desktop `81:2`, Mobile `82:2`) |
 | OT-08 | Detail pesanan selesai | `/pesanan/{selesai, belum diulas}` | siti.aminah | Form ulasan | 2 | selesai (Desktop `83:2`, Mobile `84:2`) |
 | OT-09 | Pembayaran | `/pembayaran` | siti.aminah | Riwayat pembayaran dan pengembalian | 2 | selesai (Desktop `85:2`, Mobile `86:2`) |

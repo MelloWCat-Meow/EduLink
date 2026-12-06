@@ -71,17 +71,17 @@ class KonfirmasiSesi
     }
 
     /**
-     * Confirms every session still waiting $jam hours after it was logged.
+     * Confirms every session still waiting BATAS_JAM hours after it was logged.
      * Runs hourly from the scheduler and before each action here. Each
      * session is claimed with a conditional update, so it is settled once.
      *
      * @return int the number of sessions confirmed
      */
-    public function konfirmasiOtomatis(int $jam = self::BATAS_JAM): int
+    public function konfirmasiOtomatis(): int
     {
         $calon = SesiPembelajaran::query()
             ->where('status_konfirmasi', StatusKonfirmasiSesi::MenungguKonfirmasi)
-            ->where('dicatat_pada', '<=', now()->subHours($jam))
+            ->where('dicatat_pada', '<=', now()->subHours(self::BATAS_JAM))
             ->pluck('id_sesi');
 
         $jumlah = 0;
