@@ -146,4 +146,17 @@ class AksesTutorTest extends TestCase
         $this->post(route('logout'));
         $this->get(route('dokumen.berkas', $dokumen))->assertRedirect(route('login'));
     }
+
+    public function test_a_document_missing_from_the_disk_opens_a_notice_instead_of_an_error(): void
+    {
+        $pemilik = $this->pendaftarLengkap();
+        $dokumen = $pemilik->dokumen()->first();
+        Storage::disk('local')->delete($dokumen->berkas);
+
+        $response = $this->actingAs(AkunPengguna::factory()->admin()->create())->get(route('dokumen.berkas', $dokumen))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertStringContainsString('Berkas tidak ditemukan', $response->getContent());
+    }
 }

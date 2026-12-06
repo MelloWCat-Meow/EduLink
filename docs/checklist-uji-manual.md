@@ -3,7 +3,7 @@
 Test otomatis (`php artisan test`) memeriksa aturan bisnis dan isi halaman, tetapi tidak melihat tampilan. Daftar ini untuk dicek sendiri di browser sebelum presentasi.
 
 **Persiapan:**
-- `php artisan edulink:siapkan-demo`
+- `php artisan edulink:atur-ulang-data` (di Railway: tambahkan `--force`)
 - `npm run build`
 - `php artisan serve`
 
@@ -16,7 +16,7 @@ Test otomatis (`php artisan test`) memeriksa aturan bisnis dan isi halaman, teta
 - tidak ada teks yang terpotong atau bertumpuk;
 - tombol mudah diketuk di HP;
 - tabel panjang bisa digeser di dalam kotaknya sendiri, bukan menggeser seluruh halaman;
-- pita "Mode demo" tampil rapi di atas.
+- tidak ada tombol atau tautan yang berujung ke halaman galat (404, 500, 503).
 
 Centang kolom **HP** dan **Desktop** setelah dicek.
 
@@ -31,7 +31,7 @@ Centang kolom **HP** dan **Desktop** setelah dicek.
 | `/syarat-ketentuan` dan `/kebijakan-privasi`: daftar isi dan bagian konfirmasi sesi 48 jam | ☐ | ☐ |
 | `/masuk`, `/daftar`, lupa kata sandi, tombol tampilkan kata sandi | ☐ | ☐ |
 | `/daftar-tutor`: kelima langkah formulir, unggah dokumen | ☐ | ☐ |
-| `/aktivasi-tutor` dengan lestari.putri@edulink.test → tautan dari log (atau di layar kalau `EDULINK_TAUTAN_DI_LAYAR=true`) | ☐ | ☐ |
+| `/aktivasi-tutor` dengan lestari.putri@edulink.test → kotak "Tautan Anda" menampilkan tautan aktivasi | ☐ | ☐ |
 | Halaman 404 (mis. `/tidak-ada`) | ☐ | ☐ |
 
 ## Orang tua: siti.aminah@edulink.test / orangtua123
@@ -42,8 +42,9 @@ Centang kolom **HP** dan **Desktop** setelah dicek.
 | Menu dasbor di HP (menu lipat) bisa dibuka dan ditutup, semua menu terjangkau | ☐ | ☐ |
 | Pesan Andi: anak Raka, Bahasa Inggris SMP, slot Kamis 19.00 → **Periksa pesanan** → **Konfirmasi pesanan** | ☐ | ☐ |
 | Detail pesanan: linimasa status, hitung mundur batas waktu | ☐ | ☐ |
-| **Bayar Rp…** → halaman gateway tiruan → **Pembayaran berhasil** → kembali ke pesanan berstatus Dibayar | ☐ | ☐ |
-| Coba juga **Pembayaran gagal** pada pesanan lain, lalu bayar ulang | ☐ | ☐ |
+| **Bayar Rp…** → halaman **Konfirmasi pembayaran** (catatan "Simulasi pembayaran - tidak ada uang asli", nomor pesanan, tutor, jumlah sesi, total) → **Konfirmasi pembayaran** → kembali ke pesanan berstatus Dibayar dengan pesan sukses | ☐ | ☐ |
+| Tekan **Konfirmasi pembayaran** dua kali cepat: tetap satu pembayaran berhasil | ☐ | ☐ |
+| Coba juga **Gagalkan pembayaran** pada pesanan lain, lalu bayar ulang; dan **Batal, kembali ke pesanan** | ☐ | ☐ |
 | Detail pesanan dibayar: daftar sesi, "Tutor belum membagikan tautan meeting", tombol **Chat tutor via WhatsApp** | ☐ | ☐ |
 | Setelah Andi membagikan tautan: tautan meeting tampil dan bisa diklik | ☐ | ☐ |
 | **Konfirmasi sesi** dari beranda dan dari halaman notifikasi | ☐ | ☐ |
@@ -76,7 +77,7 @@ Centang kolom **HP** dan **Desktop** setelah dicek.
 |---|---|---|
 | **Ringkasan**: kartu angka termasuk Pendapatan komisi dan Komisi ditahan, grafik, pilih periode | ☐ | ☐ |
 | **Unduh CSV** terbuka rapi di spreadsheet (kolom dipisah titik koma) | ☐ | ☐ |
-| **Cetak**: pratinjau cetak satu halaman rapi, tanpa menu dan pita mode demo | ☐ | ☐ |
+| **Cetak**: pratinjau cetak satu halaman rapi, tanpa menu | ☐ | ☐ |
 | **Verifikasi tutor**: buka Nurul, lihat dokumen PDF, **Setujui pendaftaran**; coba **Kirim permintaan perbaikan** pada Bayu | ☐ | ☐ |
 | **Keluhan**: sanggahan sesi Rina → panel **Putuskan sanggahan sesi** → sah / tidak sah dengan alasan | ☐ | ☐ |
 | **Pengembalian dana**: "x dari y sesi dikembalikan", tandai selesai | ☐ | ☐ |
@@ -94,6 +95,7 @@ Centang kolom **HP** dan **Desktop** setelah dicek.
 | Alamat `https://...ngrok-free.app` terbuka dengan CSS (bukan halaman polos) | ☐ |
 | Masuk, keluar, dan kirim formulir berjalan (tidak ada galat 419) | ☐ |
 | Pembayaran simulasi berhasil kembali ke halaman pesanan | ☐ |
+| Lupa kata sandi akun orang tua: tautan tampil di layar; akun admin: tidak tampil | ☐ |
 | Dibuka dari HP lain di jaringan berbeda | ☐ |
 
 ## Catatan temuan

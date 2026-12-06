@@ -2,14 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Console\Commands\SiapkanDemo;
+use App\Console\Commands\AturUlangData;
 use App\Models\AkunPengguna;
 use App\Models\Pesanan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-class SiapkanDemoTest extends TestCase
+class AturUlangDataTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -22,22 +22,36 @@ class SiapkanDemoTest extends TestCase
         Storage::fake('local');
     }
 
-    public function test_it_refuses_outside_demo_mode_and_keeps_the_data(): void
+    public function test_it_refuses_in_production_without_force_and_keeps_the_data(): void
     {
-        config(['edulink.mode_demo' => false]);
+        $this->app['env'] = 'production';
         $akun = AkunPengguna::factory()->ortu()->create();
 
-        $this->artisan('edulink:siapkan-demo', ['--force' => true])->assertFailed()->run();
+        $this->artisan('edulink:atur-ulang-data')
+            ->expectsOutputToContain('--force')
+            ->assertFailed()
+            ->run();
 
         $this->assertModelExists($akun);
+    }
+
+    public function test_force_runs_it_in_production(): void
+    {
+        $this->app['env'] = 'production';
+        $lama = AkunPengguna::factory()->ortu()->create();
+
+        $this->artisan('edulink:atur-ulang-data', ['--force' => true])->assertSuccessful()->run();
+
+        $this->assertDatabaseMissing('akun_pengguna', ['kontak' => $lama->kontak]);
+        $this->assertGreaterThan(0, Pesanan::query()->count());
     }
 
     public function test_declining_the_question_changes_nothing(): void
     {
         $akun = AkunPengguna::factory()->ortu()->create();
 
-        $this->artisan('edulink:siapkan-demo')
-            ->expectsConfirmation('Semua data di database ":memory:" akan dihapus dan diganti data demo. Lanjutkan?', 'no')
+        $this->artisan('edulink:atur-ulang-data')
+            ->expectsConfirmation('Semua data di database ":memory:" akan dihapus dan diganti data contoh. Lanjutkan?', 'no')
             ->expectsOutputToContain('Dibatalkan')
             ->assertSuccessful()
             ->run();
@@ -46,16 +60,15 @@ class SiapkanDemoTest extends TestCase
         $this->assertSame(0, Pesanan::query()->count());
     }
 
-    public function test_it_rebuilds_the_demo_data_and_lists_accounts_that_sign_in(): void
+    public function test_it_rebuilds_the_sample_data_and_lists_accounts_that_sign_in(): void
     {
         $lama = AkunPengguna::factory()->ortu()->create();
         Storage::disk('local')->put('dokumen-tutor/lama/berkas.pdf', 'sisa');
 
-        $perintah = $this->artisan('edulink:siapkan-demo')
-            ->expectsConfirmation('Semua data di database ":memory:" akan dihapus dan diganti data demo. Lanjutkan?', 'yes')
-            ->expectsOutputToContain('edulink:konfirmasi-otomatis --setelah=0');
+        $perintah = $this->artisan('edulink:atur-ulang-data')
+            ->expectsConfirmation('Semua data di database ":memory:" akan dihapus dan diganti data contoh. Lanjutkan?', 'yes');
 
-        foreach (SiapkanDemo::AKUN as [, $email]) {
+        foreach (AturUlangData::AKUN as [, $email]) {
             $perintah->expectsOutputToContain($email);
         }
 
@@ -65,7 +78,7 @@ class SiapkanDemoTest extends TestCase
         $this->assertGreaterThan(0, Pesanan::query()->count());
         Storage::disk('local')->assertMissing('dokumen-tutor/lama/berkas.pdf');
 
-        foreach (SiapkanDemo::AKUN as [, $email, $kataSandi]) {
+        foreach (AturUlangData::AKUN as [, $email, $kataSandi]) {
             $akun = AkunPengguna::query()->where('kontak', $email)->sole();
             $this->assertTrue(Hash::check($kataSandi, $akun->kredensial), $email);
         }

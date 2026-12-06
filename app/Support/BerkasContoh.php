@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 /**
  * One-page placeholder PDFs for seeded verification documents, stored on the
- * private disk like real uploads, so the admin can open them in a demo.
+ * private disk like real uploads, so the admin can open them on sample data.
  */
 class BerkasContoh
 {
@@ -31,11 +31,11 @@ class BerkasContoh
     /**
      * A valid single-page PDF with two lines of text.
      */
-    public static function pdf(string $judul): string
+    public static function pdf(string $judul, string $keterangan = 'Berkas contoh dari seeder EduLink, bukan dokumen asli.'): string
     {
         $teks = fn (string $baris): string => str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], Str::ascii($baris));
 
-        $isi = "BT /F1 20 Tf 72 760 Td ({$teks($judul)}) Tj 0 -32 Td /F1 12 Tf (Berkas contoh dari seeder EduLink, bukan dokumen asli.) Tj ET";
+        $isi = "BT /F1 20 Tf 72 760 Td ({$teks($judul)}) Tj 0 -32 Td /F1 12 Tf ({$teks($keterangan)}) Tj ET";
 
         $objek = [
             '<< /Type /Catalog /Pages 2 0 R >>',

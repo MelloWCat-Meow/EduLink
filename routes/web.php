@@ -24,12 +24,12 @@ use App\Http\Controllers\Ortu\AkunController;
 use App\Http\Controllers\Ortu\AnakController;
 use App\Http\Controllers\Ortu\BayarController;
 use App\Http\Controllers\Ortu\KeluhanController;
+use App\Http\Controllers\Ortu\KonfirmasiPembayaranController;
 use App\Http\Controllers\Ortu\KonfirmasiSesiController;
 use App\Http\Controllers\Ortu\PembayaranController;
 use App\Http\Controllers\Ortu\PesananController;
 use App\Http\Controllers\Ortu\PesanTutorController;
 use App\Http\Controllers\Ortu\UlasanController;
-use App\Http\Controllers\Simulasi\SimulasiPembayaranController;
 use App\Http\Controllers\Simulasi\WebhookPembayaranController;
 use App\Http\Controllers\Tutor\AktivasiController;
 use App\Http\Controllers\Tutor\BerandaTutorController;
@@ -131,13 +131,13 @@ Route::middleware(['auth', 'lepas-penahanan'])->group(function (): void {
         Route::post('/sesi/{sesi}/sanggah', [KonfirmasiSesiController::class, 'sanggah'])->name('sesi.sanggah');
 
         Route::get('/pembayaran', [PembayaranController::class, 'index'])->name('pembayaran.index');
+        // Simulated checkout: the parent confirms (or fails) the pending payment.
+        Route::get('/pembayaran/{pembayaran}/konfirmasi', [KonfirmasiPembayaranController::class, 'show'])->name('pembayaran.konfirmasi')->can('view', 'pembayaran');
+        Route::post('/pembayaran/{pembayaran}/konfirmasi', [KonfirmasiPembayaranController::class, 'store'])->name('pembayaran.konfirmasi.store')->can('view', 'pembayaran');
         Route::get('/keluhan', [KeluhanController::class, 'index'])->name('keluhan.index');
 
         Route::get('/akun', [AkunController::class, 'edit'])->name('akun.edit');
         Route::put('/akun', [AkunController::class, 'update'])->name('akun.update');
-
-        // Simulated payment gateway; answers 404 unless config edulink.mode_demo is on.
-        Route::get('/simulasi/pembayaran/{pembayaran}', SimulasiPembayaranController::class)->middleware('mode-demo')->name('simulasi.pembayaran')->can('view', 'pembayaran');
     });
 
     /*
@@ -251,7 +251,7 @@ Route::view('/kebijakan-privasi', 'dokumen.kebijakan-privasi')->name('privacy');
 Route::view('/syarat-ketentuan', 'dokumen.syarat-ketentuan')->name('syarat');
 
 /*
-| Stand-ins for outside services that do not exist yet. Live only in mode demo
-| (config edulink.mode_demo), whatever APP_ENV is; the HMAC signature still applies.
+| Payment gateway webhook, for a gateway connected later. The app's own checkout
+| does not go through it. Requests are authorized by their HMAC signature.
 */
-Route::post('/webhooks/payment', WebhookPembayaranController::class)->middleware('mode-demo')->name('webhooks.payment');
+Route::post('/webhooks/payment', WebhookPembayaranController::class)->name('webhooks.payment');

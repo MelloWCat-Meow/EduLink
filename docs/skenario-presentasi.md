@@ -4,10 +4,10 @@ Naskah demo sekitar 12–15 menit. Alur utama mengikuti satu les dari awal sampa
 
 ## Persiapan (sebelum presentasi dimulai)
 
-1. Di `.env`: `EDULINK_MODE_DEMO=true`. Kalau lewat ngrok, isi juga `APP_URL` dengan alamat ngrok, `EDULINK_TAUTAN_DI_LAYAR=false`, dan `APP_DEBUG=false` (lihat README, bagian "Presentasi lewat ngrok").
+1. Kalau lewat ngrok, isi `APP_URL` dengan alamat ngrok dan `APP_DEBUG=false` di `.env` (lihat README, bagian "Presentasi lewat ngrok"). Kalau memakai deploy Railway, cukup buka alamat Railway-nya.
 2. `npm run build` (bukan `npm run dev`).
 3. `php artisan serve` (dan `ngrok http 8000` kalau dipakai).
-4. **Pada hari presentasi**, sebelum pukul 22.00: `php artisan edulink:siapkan-demo`, jawab `yes`. Data demo dihitung dari saat ini, jadi ada sesi hari ini, tagihan dengan sisa waktu, dan sesi menunggu konfirmasi.
+4. **Pada hari presentasi**, sebelum pukul 22.00: `php artisan edulink:atur-ulang-data`, jawab `yes` (di Railway: `php artisan edulink:atur-ulang-data --force`, karena `APP_ENV=production`). Data contoh dihitung dari saat ini, jadi ada sesi hari ini, tagihan dengan sisa waktu, dan sesi menunggu konfirmasi.
 5. Siapkan tiga jendela yang sesinya terpisah, lalu masuk di masing-masing:
 
 | Jendela | Akun | Kata sandi |
@@ -18,7 +18,7 @@ Naskah demo sekitar 12–15 menit. Alur utama mengikuti satu les dari awal sampa
 
 6. Buka tab landing page (`/`) di jendela A dan keluar dulu dari akun Siti di tab itu, atau buka landing di jendela C sebelum admin masuk.
 
-Kalimat pembuka yang perlu disebut: ini versi Beta. Pembayaran disimulasikan (pita "Mode demo" di atas halaman), tidak ada uang sungguhan yang berpindah, dan sesi online memakai tautan Google Meet atau Zoom milik tutor sendiri.
+Kalimat pembuka yang perlu disebut: ini versi Beta. Pembayaran disimulasikan (halaman konfirmasi pembayaran bertuliskan "Simulasi pembayaran - tidak ada uang asli"), tidak ada uang sungguhan yang berpindah, email belum dikirim sungguhan sehingga tautan aktivasi dan reset tampil di layar, dan sesi online memakai tautan Google Meet atau Zoom milik tutor sendiri.
 
 ---
 
@@ -50,14 +50,14 @@ Kalimat pembuka yang perlu disebut: ini versi Beta. Pembayaran disimulasikan (pi
 
 **Jelaskan:** setelah diterima, orang tua punya 24 jam untuk membayar.
 
-### 4. Orang tua membayar dengan simulasi (±1 menit)
+### 4. Orang tua membayar (simulasi, ±1 menit)
 **Akun:** Siti (jendela A).
 
 - Buka **Pesanan saya**, buka pesanan tadi, pilih cara bayar (mis. QRIS), klik **Bayar Rp…**.
-- Di halaman gateway tiruan, klik **Pembayaran berhasil**.
+- Halaman **Konfirmasi pembayaran** menampilkan nomor pesanan, tutor, jumlah sesi, dan total. Klik **Konfirmasi pembayaran**.
 - Status menjadi **Dibayar**, jadwal sesi terbentuk, tombol **Chat tutor via WhatsApp** muncul, dan ada tulisan "Tutor belum membagikan tautan meeting".
 
-**Jelaskan:** hasil pembayaran dikirim ke webhook bertanda tangan HMAC, sama seperti payment gateway sungguhan; di Beta, gateway-nya disimulasikan.
+**Jelaskan:** di Beta, gateway-nya disimulasikan. Konfirmasi diproses oleh layanan yang sama dengan webhook gateway bertanda tangan HMAC: pembayaran setelah batas waktu ditolak, klik ganda tidak membayar dua kali, dan komisi dikunci saat pesanan dibayar.
 
 Opsional (30 detik): sebagai Andi, buka pesanan itu, isi tautan Google Meet di **Tautan meeting pesanan**, klik **Bagikan tautan**. Siti kini melihat tautannya.
 
@@ -122,13 +122,7 @@ Opsional (30 detik): sebagai Andi, buka pesanan itu, isi tautan Google Meet di *
 
 **Jelaskan:** pengajar bimbel EduLink (tutor internal) tidak mendaftar dari nol; mereka mengaktifkan akun di `/aktivasi-tutor`.
 
-Opsional, kalau ingin menunjukkan aktivasi: di `/aktivasi-tutor` masukkan `lestari.putri@edulink.test`, lalu ambil tautannya dari log di terminal (tautan tidak ditampilkan di layar saat presentasi lewat ngrok):
-
-```bash
-grep -oE 'https?://[^"<> ]*/aktivasi-tutor/[^"<> ]*' storage/logs/laravel.log | tail -1 | sed 's/&amp;/\&/g'
-```
-
-Siapkan terminal ini sebelumnya. Tautan aktivasi berlaku 60 menit, jadi kalau ingin menyiapkannya lebih dulu, minta tautannya setelah `siapkan-demo` dan kurang dari satu jam sebelum dipakai.
+Opsional, kalau ingin menunjukkan aktivasi: di `/aktivasi-tutor` masukkan `lestari.putri@edulink.test`, lalu klik tautan aktivasi yang tampil di layar. Tautan aktivasi berlaku 60 menit.
 
 ---
 
@@ -142,12 +136,11 @@ Siapkan terminal ini sebelumnya. Tautan aktivasi berlaku 60 menit, jadi kalau in
 
 | Masalah | Tindakan |
 |---|---|
-| Data berantakan, langkah tidak bisa diulang, atau salah klik | `php artisan edulink:siapkan-demo --force`, lalu masuk ulang di ketiga jendela. Butuh ±10 detik. |
-| Slot Kamis 19.00 Andi sudah terpakai (demo diulang) | Jalankan `siapkan-demo` lagi, atau pilih slot Andi lain yang masih kosong. |
+| Data berantakan, langkah tidak bisa diulang, atau salah klik | `php artisan edulink:atur-ulang-data --force`, lalu masuk ulang di ketiga jendela. Butuh ±10 detik. |
+| Slot Kamis 19.00 Andi sudah terpakai (demo diulang) | Jalankan `atur-ulang-data` lagi, atau pilih slot Andi lain yang masih kosong. |
 | Halaman tanpa CSS lewat ngrok | Pastikan `npm run dev` tidak berjalan, jalankan `npm run build`, lalu muat ulang dengan Ctrl+Shift+R. Periksa `APP_URL` sama dengan alamat ngrok yang aktif. |
-| Tombol **Bayar** atau halaman gateway tiruan tidak ada / 404 | Mode demo mati: isi `EDULINK_MODE_DEMO=true`, jalankan `php artisan optimize:clear`. |
-| Sesi Rina yang belum dicatat tidak ada | Sudah dicatat pada percobaan sebelumnya: jalankan `siapkan-demo` lagi. |
-| Ingin menunjukkan konfirmasi otomatis 48 jam | `php artisan edulink:konfirmasi-otomatis --setelah=0`: semua sesi yang menunggu langsung dikonfirmasi sistem. |
+| Sesi Rina yang belum dicatat tidak ada | Sudah dicatat pada percobaan sebelumnya: jalankan `atur-ulang-data` lagi. |
+| Ingin menunjukkan konfirmasi otomatis 48 jam | Tunjukkan sesi Dewi yang sudah **Dikonfirmasi otomatis** di data contoh. Batas 48 jam tidak bisa dipercepat. |
 | Ngrok putus atau lambat | Presentasikan dari `http://127.0.0.1:8000` di laptop; ubah `APP_URL` kembali dan jalankan `php artisan optimize:clear`. |
-| Lupa kata sandi akun demo | Semua tutor `tutor12345`, orang tua `orangtua123`, admin `admin12345`. Daftar lengkap dicetak oleh `siapkan-demo`. |
-| Perlu tautan aktivasi atau reset kata sandi | Tautan tidak tampil di layar (`EDULINK_TAUTAN_DI_LAYAR=false`). Ambil dari `storage/logs/laravel.log` dengan perintah di README, bagian "Mengambil tautan dari log email". |
+| Lupa kata sandi akun demo | Semua tutor `tutor12345`, orang tua `orangtua123`, admin `admin12345`. Daftar lengkap dicetak oleh `atur-ulang-data`. |
+| Perlu tautan reset kata sandi admin | Tidak pernah tampil di layar. Ambil dari log dengan perintah di README, bagian "Mengambil tautan admin dari log email". |

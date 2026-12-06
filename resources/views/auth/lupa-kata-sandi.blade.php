@@ -17,11 +17,11 @@
             <p role="status" class="mb-6 border-l-4 border-tinta bg-langit/70 px-4 py-3">{{ session('status') }}</p>
         @endif
 
-        @if (session('tautan_demo'))
+        @if (session('tautan_layar'))
             <div class="mb-6 border-2 border-dashed border-pensil/40 bg-sticky px-4 py-3">
-                <p class="text-[0.8125rem] font-bold tracking-wide uppercase">Mode demo</p>
-                <p class="mt-1 text-[0.9375rem]">Email terkirim ke log, jadi tautannya ditampilkan di sini:</p>
-                <a href="{{ session('tautan_demo') }}" class="tautan mt-1 block break-all">{{ session('tautan_demo') }}</a>
+                <p class="text-[0.8125rem] font-bold tracking-wide uppercase">Tautan Anda</p>
+                <p class="mt-1 text-[0.9375rem]">EduLink versi Beta belum mengirim email sungguhan, jadi tautannya ditampilkan di sini:</p>
+                <a href="{{ session('tautan_layar') }}" class="tautan mt-1 block break-all">{{ session('tautan_layar') }}</a>
             </div>
         @endif
 

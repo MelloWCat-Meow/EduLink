@@ -23,7 +23,7 @@ class AktivasiTutor
 
     /**
      * Emails a signed link when the address belongs to an internal tutor
-     * without an account. Returns the link (for the local demo) or null.
+     * without an account. Returns the link (shown on screen, as there is no real inbox) or null.
      * The caller must answer the same way in both cases.
      */
     public function kirimTautan(string $email): ?string

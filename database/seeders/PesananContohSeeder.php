@@ -35,7 +35,7 @@ use RuntimeException;
  * real: payments, commission (12% before the rate change, 15% after),
  * sessions, reviews, complaints and payout requests.
  */
-class PesananDemoSeeder extends Seeder
+class PesananContohSeeder extends Seeder
 {
     private Carbon $sekarang;
 
@@ -301,7 +301,7 @@ class PesananDemoSeeder extends Seeder
             ->implode(', ');
 
         throw new RuntimeException(sprintf(
-            'PesananDemoSeeder: tidak ada slot tersedia untuk %s pada hari %s%s. Slot hari itu: %s.',
+            'PesananContohSeeder: tidak ada slot tersedia untuk %s pada hari %s%s. Slot hari itu: %s.',
             $tutor->nama,
             $hari->value,
             $jam ? ' jam '.substr($jam, 0, 5) : '',
