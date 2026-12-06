@@ -66,7 +66,7 @@ return new class extends Migration
                     SELECT p.id_tutor, r.id_ulasan, r.nilai
                     FROM rating_ulasan r
                     JOIN pesanan p ON p.id_pesanan = r.id_pesanan
-                    WHERE r.ditampilkan = 1
+                    WHERE r.ditampilkan = true
                 ) u ON u.id_tutor = t.id_tutor
                 GROUP BY t.id_tutor, t.nama',
 
