@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\AkunPengguna;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -14,6 +15,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Idempotent: the seeders use create(), so skip when data already exists.
+        // Deploys then never duplicate or wipe data; use migrate:fresh --seed to reset.
+        if (AkunPengguna::query()->exists()) {
+            $this->command?->info('Database already seeded, skipping.');
+
+            return;
+        }
+
         $this->call([
             AkunPenggunaSeeder::class,
             SiswaSeeder::class,
