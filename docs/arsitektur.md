@@ -2,7 +2,7 @@
 
 Dokumen ini menggambarkan arsitektur aplikasi seperti yang dibangun di versi Beta: struktur data, status utama, komponen, dan perbedaannya dengan rancangan arsitektur target. Diagram memakai Mermaid sehingga tampil langsung di GitHub. Rincian setiap kolom ada di [daftar-tabel.md](daftar-tabel.md).
 
-Aplikasi berupa satu aplikasi web Laravel (monolit modular) dengan database MySQL. Logika bisnis ada di kelas layanan (`app/Services`), status di enum (`app/Enums`), dan tugas berkala dijalankan oleh scheduler Laravel.
+Aplikasi berupa satu aplikasi web Laravel (monolit modular) dengan database MySQL. Logika bisnis ada di kelas layanan (`app/Services`), status di enum (`app/Enums`), dan tugas berkala dijalankan oleh scheduler Laravel (dengan cadangan setelah kunjungan halaman bila scheduler tidak berjalan).
 
 ## 1. ERD
 
@@ -219,7 +219,7 @@ stateDiagram-v2
     menunggu_konfirmasi_tutor --> menunggu_pembayaran : tutor menerima<br/>(24 jam untuk membayar)
     menunggu_konfirmasi_tutor --> ditolak : tutor menolak<br/>(slot dilepas)
     menunggu_konfirmasi_tutor --> batal : orang tua atau admin membatalkan,<br/>kedaluwarsa 24 jam,<br/>atau akun dinonaktifkan
-    menunggu_pembayaran --> dibayar : webhook pembayaran berhasil<br/>(slot terisi, sesi dibuat, komisi dicatat)
+    menunggu_pembayaran --> dibayar : pembayaran dikonfirmasi<br/>(slot terisi, sesi dibuat, komisi dicatat)
     menunggu_pembayaran --> batal : orang tua, tutor, atau admin membatalkan,<br/>kedaluwarsa 24 jam,<br/>atau akun dinonaktifkan
     dibayar --> selesai : semua sesi tuntas<br/>(dikonfirmasi, otomatis, atau tidak sah)
     dibayar --> batal : admin membatalkan
@@ -295,7 +295,7 @@ flowchart LR
         daftar[Pendaftaran tutor dan aktivasi internal]
         verif[Verifikasi tutor]
         pesan[Pemesanan dan penahanan slot]
-        bayar[Pembayaran simulasi + webhook HMAC]
+        bayar[Konfirmasi pembayaran simulasi + webhook HMAC]
         sesi[Sesi - tautan meeting, catat, konfirmasi, jadwal ulang]
         ulas[Ulasan dan moderasi]
         keluh[Keluhan dan sanggahan sesi]
@@ -316,11 +316,11 @@ flowchart LR
     storage[(Penyimpanan privat<br/>dokumen tutor)]
 
     subgraph Luar[Layanan luar yang disimulasikan atau diganti di Beta]
-        gateway[[Payment gateway<br/>→ halaman gateway tiruan]]
+        gateway[[Payment gateway<br/>→ halaman konfirmasi pembayaran]]
         transfer[[Transfer dana bank<br/>→ admin mencatat manual]]
         video[[Layanan video meeting<br/>→ tautan Meet/Zoom dari tutor]]
         wa[[Notifikasi WhatsApp<br/>→ tautan wa.me]]
-        mail[[Email<br/>→ mailer log]]
+        mail[[Email<br/>→ mailer log + tautan di layar]]
     end
 
     tamu --> cari & daftar
@@ -345,7 +345,7 @@ Aturan alur yang dipusatkan di satu tempat:
 | Kelas layanan | Tanggung jawab |
 |---|---|
 | `AlurPesanan` | Semua perubahan status pesanan (dengan kunci baris), penahanan dan pelepasan slot, pembuatan sesi, linimasa |
-| `PemrosesPembayaran` | Memulai pembayaran dan memproses webhook (tanda tangan, idempoten, pembayaran terlambat) |
+| `PemrosesPembayaran` | Memulai pembayaran dan memproses hasilnya dari halaman konfirmasi pembayaran maupun webhook (idempoten, pembayaran terlambat ditolak) |
 | `KonfirmasiSesi` | Konfirmasi, sanggahan, konfirmasi otomatis 48 jam, putusan admin |
 | `PembagianSesi`, `SaldoTutor`, `LaporanRingkasan` | Satu rumus uang: nilai, komisi, dan bagian tutor per sesi; saldo tersedia, dana ditahan, komisi diakui |
 | `VerifikasiTutor`, `PendaftaranTutor`, `AktivasiTutor` | Alur pendaftaran dan keputusan admin |
@@ -360,7 +360,7 @@ Rancangan target menempatkan EduLink Tutor sebagai salah satu layanan dalam ekos
 | Integrasi EduManage (data siswa, pengajar internal, akademik) | Tidak diimplementasikan. Pengajar internal di-seed sebagai data awal dan mengaktifkan akun sendiri di `/aktivasi-tutor`. | EduManage belum menyediakan antarmuka yang bisa dipakai; dengan data awal, alur aktivasi tetap bisa ditunjukkan. |
 | SSO antar-aplikasi EduLink | Tidak diimplementasikan. Login email dan kata sandi per aplikasi, dengan peran ortu, tutor, admin. | Butuh penyedia identitas bersama yang belum ada; login lokal cukup untuk menguji hak akses per peran. |
 | API Gateway | Tidak diimplementasikan. Aplikasi melayani halaman web langsung; satu-satunya endpoint untuk sistem luar adalah webhook pembayaran. | Belum ada layanan lain yang memanggil EduLink Tutor, sehingga gateway belum memberi nilai. |
-| Payment gateway | Disimulasikan: halaman gateway tiruan mengirim hasil ke webhook bertanda tangan HMAC, hanya saat mode demo aktif. | Integrasi sungguhan butuh akun merchant dan uang nyata. Kontrak webhook-nya sudah sama, jadi penggantiannya terbatas pada pengirim notifikasi. |
+| Payment gateway | Disimulasikan di semua lingkungan: orang tua mengonfirmasi pembayaran di halaman "Simulasi pembayaran - tidak ada uang asli", yang memanggil `PemrosesPembayaran` langsung. Webhook bertanda tangan HMAC tetap ada untuk gateway kelak. | Integrasi sungguhan butuh akun merchant dan uang nyata. Kontrak webhook-nya sudah siap, jadi penggantiannya terbatas pada halaman bayar dan pengirim notifikasi. |
 | Transfer dana (pencairan tutor, pengembalian orang tua) | Admin mencatat bahwa transfer sudah dilakukan. | Tidak ada integrasi bank; pencatatan tetap menjaga saldo dan jejak audit. |
 | Layanan video meeting | Diganti tautan Google Meet/Zoom yang dibagikan tutor per pesanan atau per sesi. | Membangun atau menyewa layanan video di luar cakupan Beta; tutor sudah terbiasa dengan layanan yang ada. |
 | Notifikasi WhatsApp | Diganti tombol tautan `wa.me` untuk pesanan yang sudah dibayar; notifikasi lain lewat aplikasi dan email. | WhatsApp Business API berbayar dan butuh verifikasi bisnis. |

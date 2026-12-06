@@ -16,6 +16,7 @@ use App\Models\Siswa;
 use App\Models\Tutor;
 use App\Notifications\Pemberitahuan;
 use App\Services\AlurPesanan;
+use App\Services\KonfirmasiSesi;
 use App\Services\LaporanRingkasan;
 use App\Services\SaldoTutor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -157,16 +158,16 @@ class KonfirmasiSesiTest extends TestCase
         $this->actingAs($this->ortu)->post(route('sesi.sanggah', $sesi), ['alasan' => 'Ternyata tutor terlambat.'])->assertSessionHas('galat');
     }
 
-    public function test_the_demo_shortcut_confirms_now_only_in_demo_mode(): void
+    public function test_the_command_always_waits_the_full_48_hours(): void
     {
         $sesi = $this->catat();
 
-        config(['edulink.mode_demo' => false]);
-        $this->artisan('edulink:konfirmasi-otomatis', ['--setelah' => 0])->assertFailed();
+        $this->travel(KonfirmasiSesi::BATAS_JAM - 1)->hours();
+        $this->artisan('edulink:konfirmasi-otomatis')->expectsOutputToContain('0 sesi dikonfirmasi otomatis')->assertSuccessful();
         $this->assertSame(StatusKonfirmasiSesi::MenungguKonfirmasi, $sesi->refresh()->status_konfirmasi);
 
-        config(['edulink.mode_demo' => true]);
-        $this->artisan('edulink:konfirmasi-otomatis', ['--setelah' => 0])->expectsOutputToContain('1 sesi dikonfirmasi otomatis')->assertSuccessful();
+        $this->travel(1)->hours();
+        $this->artisan('edulink:konfirmasi-otomatis')->expectsOutputToContain('1 sesi dikonfirmasi otomatis')->assertSuccessful();
         $this->assertSame(StatusKonfirmasiSesi::DikonfirmasiOtomatis, $sesi->refresh()->status_konfirmasi);
     }
 

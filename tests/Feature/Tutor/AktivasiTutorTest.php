@@ -11,6 +11,7 @@ use App\Models\AkunPengguna;
 use App\Models\MataPelajaran;
 use App\Models\ProfilTutor;
 use App\Models\Tutor;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -49,11 +50,27 @@ class AktivasiTutorTest extends TestCase
         return $url;
     }
 
-    public function test_matching_and_unknown_emails_get_exactly_the_same_answer(): void
+    public function test_the_activation_link_is_shown_on_screen_in_production_and_still_emailed(): void
     {
-        // Outside mode demo; mode demo deliberately shows the link on screen.
-        config(['edulink.mode_demo' => false]);
+        $this->app['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
+        $this->post(route('tutor.aktivasi.store'), ['kontak' => 'lestari.putri@contoh.com'])
+            ->assertRedirect(route('tutor.aktivasi'))
+            ->assertSessionHas('tautan_layar');
+        $url = session('tautan_layar');
+
+        $this->get(route('tutor.aktivasi'))
+            ->assertSeeText('Tautan Anda')
+            ->assertSee(e($url), false);
+
+        $this->post(route('tutor.aktivasi.store'), ['kontak' => 'tidak.ada@contoh.com'])->assertSessionMissing('tautan_layar');
+
+        Mail::assertSent(TautanAktivasiTutor::class, fn (TautanAktivasiTutor $mail): bool => $mail->url === $url);
+    }
+
+    public function test_matching_and_unknown_emails_get_the_same_message(): void
+    {
         Tutor::factory()->internal()->denganAkun()->create(['kontak' => 'sudah.aktif@contoh.com']);
         Tutor::factory()->eksternal()->draf()->create(['kontak' => 'eksternal@contoh.com']);
 
@@ -61,10 +78,10 @@ class AktivasiTutorTest extends TestCase
         foreach (['lestari.putri@contoh.com', 'tidak.ada@contoh.com', 'sudah.aktif@contoh.com', 'eksternal@contoh.com'] as $email) {
             $response = $this->post(route('tutor.aktivasi.store'), ['kontak' => $email]);
             $response->assertRedirect(route('tutor.aktivasi'));
-            $jawaban[] = [$response->getStatusCode(), session('status'), session()->has('tautan_demo')];
+            $jawaban[] = [$response->getStatusCode(), session('status')];
         }
 
-        $this->assertSame([[302, AktivasiController::PESAN_TERKIRIM, false]], array_values(array_unique($jawaban, SORT_REGULAR)));
+        $this->assertSame([[302, AktivasiController::PESAN_TERKIRIM]], array_values(array_unique($jawaban, SORT_REGULAR)));
         Mail::assertSentCount(1);
     }
 

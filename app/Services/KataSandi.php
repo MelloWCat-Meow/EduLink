@@ -23,8 +23,8 @@ class KataSandi
 
     /**
      * Emails a reset link when the email belongs to an account. Returns the
-     * link the demo may show on screen, or null: always null for an admin
-     * account, so the admin can never be taken over from a public demo URL.
+     * link to show on screen, or null: always null for an admin account, so
+     * the admin can never be taken over from the public URL.
      * The caller answers the same either way.
      */
     public function kirimTautanReset(string $kontak): ?string

@@ -5,10 +5,8 @@ namespace Tests\Feature\Ortu;
 use App\Enums\StatusPesanan;
 use App\Models\AkunPengguna;
 use App\Models\Keluhan;
-use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\Siswa;
-use App\Support\TandaTanganWebhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\MembuatPesanan;
@@ -96,37 +94,6 @@ class PesananOrtuTest extends TestCase
             ->assertSessionHas('galat');
 
         $this->assertSame(StatusPesanan::Dibayar, $pesanan->refresh()->status);
-    }
-
-    public function test_paying_goes_through_the_simulator_and_the_webhook(): void
-    {
-        $pesanan = $this->pesananMenungguPembayaran();
-        $ortu = $this->wali($pesanan);
-
-        $response = $this->actingAs($ortu)->post(route('pesanan.bayar', $pesanan), ['metode' => 'virtual_account']);
-        $pembayaran = Pembayaran::query()->sole();
-        $response->assertRedirect(route('simulasi.pembayaran', $pembayaran));
-
-        $this->actingAs($ortu)->get(route('simulasi.pembayaran', $pembayaran))->assertOk()->assertSeeText('Pembayaran berhasil');
-
-        $this->post(route('webhooks.payment'), [
-            'payment_id' => $pembayaran->id_pembayaran,
-            'order_id' => $pesanan->id_pesanan,
-            'status' => 'berhasil',
-            'signature' => TandaTanganWebhook::buat($pembayaran->id_pembayaran, $pesanan->id_pesanan, 'berhasil'),
-        ])->assertRedirect(route('pesanan.show', $pesanan));
-
-        $this->assertSame(StatusPesanan::Dibayar, $pesanan->refresh()->status);
-    }
-
-    public function test_parent_cannot_open_the_simulator_for_another_accounts_payment(): void
-    {
-        $pesanan = $this->pesananMenungguPembayaran();
-        $this->actingAs($this->wali($pesanan))->post(route('pesanan.bayar', $pesanan), ['metode' => 'qris']);
-
-        $this->actingAs(AkunPengguna::factory()->ortu()->create())
-            ->get(route('simulasi.pembayaran', Pembayaran::query()->sole()))
-            ->assertForbidden();
     }
 
     public function test_review_is_refused_before_the_order_is_finished(): void

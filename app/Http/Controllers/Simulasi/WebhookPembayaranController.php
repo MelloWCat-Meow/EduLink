@@ -10,8 +10,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * Imitates the payment gateway's webhook. Local only: the route is not
- * registered in production.
+ * The payment gateway's webhook, signed with HMAC. Kept for a gateway
+ * connected later; the in-app checkout (KonfirmasiPembayaranController)
+ * calls PemrosesPembayaran directly.
  */
 class WebhookPembayaranController extends Controller
 {
@@ -31,7 +32,7 @@ class WebhookPembayaranController extends Controller
             ]);
         }
 
-        // The simulator page posts here from the browser; send the parent back to the order.
+        // A browser form post: send the parent back to the order.
         return redirect()
             ->route('pesanan.show', $pembayaran->id_pesanan)
             ->with('status', $pembayaran->status === StatusPembayaran::Berhasil
