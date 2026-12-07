@@ -95,7 +95,7 @@ class SaldoTutor
                     'total' => bcadd((string) $pesanan->total_biaya, '0', 2),
                     'tersedia' => $jumlah('tersedia', 'bagian'),
                     'ditahan' => $jumlah('ditahan', 'bagian'),
-                    'dikembalikan' => bcadd($jumlah('dikembalikan', 'nilai'), $jumlah('tidak_sah', 'nilai'), 2),
+                    'dikembalikan' => bcadd($jumlah('dikembalikan', 'dibayar'), $jumlah('tidak_sah', 'dibayar'), 2),
                     'sesi_tersedia' => $porsi->where('keadaan', 'tersedia')->count(),
                     'sesi_ditahan' => $porsi->where('keadaan', 'ditahan')->count(),
                     'sesi_tidak_sah' => $porsi->where('keadaan', 'tidak_sah')->count(),
@@ -109,7 +109,7 @@ class SaldoTutor
      * stands: tersedia (tutor's), ditahan (not settled), tidak_sah or
      * dikembalikan (back to the parent). Needs sesi and komisi loaded.
      *
-     * @return list<array{sesi: SesiPembelajaran, nilai: string, komisi: string, bagian: string, keadaan: string}>
+     * @return list<array{sesi: SesiPembelajaran, nilai: string, komisi: string, bagian: string, potongan: string, dibayar: string, keadaan: string}>
      */
     public static function porsiSesi(Pesanan $pesanan): array
     {

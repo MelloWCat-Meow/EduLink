@@ -23,9 +23,14 @@
     <p class="text-[0.9375rem]">
         <span class="angka">{{ Format::rupiah($pesanan->tarif_per_jam) }}</span> per jam × {{ $jam }} jam × {{ $pesanan->jumlah_pertemuan }} pertemuan
     </p>
-    <p class="mt-1 flex items-baseline justify-between gap-4">
-        <span class="font-bold">Total</span>
-        <span class="angka font-display text-[1.6rem] font-extrabold">{{ Format::rupiah($pesanan->total_biaya) }}</span>
-    </p>
+    {{-- The promo discount is the parent's and the platform's business; the tutor's share is unchanged. --}}
+    @if (! $untukTutor && $pesanan->punyaPotongan())
+        <x-dasbor.rincian-harga :pesanan="$pesanan" class="mt-1" />
+    @else
+        <p class="mt-1 flex items-baseline justify-between gap-4">
+            <span class="font-bold">Total</span>
+            <span class="angka font-display text-[1.6rem] font-extrabold">{{ Format::rupiah($pesanan->total_biaya) }}</span>
+        </p>
+    @endif
     {{ $slot }}
 </div>

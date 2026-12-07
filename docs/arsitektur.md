@@ -24,6 +24,7 @@ erDiagram
     pesanan ||--o{ sesi_pembelajaran : "terdiri dari"
     pesanan ||--o{ pembayaran : "dibayar lewat"
     pesanan ||--o| komisi_biaya_layanan : "dikenai"
+    kode_promo |o--o{ pesanan : "memberi potongan"
     pesanan ||--o| rating_ulasan : "diulas"
     pesanan ||--o{ keluhan : "dikeluhkan"
     akun_pengguna ||--o{ keluhan : "mengajukan"
@@ -108,7 +109,9 @@ erDiagram
         string status
         date tanggal_mulai "tambahan"
         int jumlah_pertemuan "tambahan"
-        decimal total_biaya "tambahan"
+        decimal total_biaya "tambahan, harga kotor"
+        string id_promo FK "tambahan CR-001"
+        decimal potongan "tambahan CR-001"
         datetime ditahan_hingga "tambahan"
         string tautan_meeting "tambahan"
     }
@@ -131,6 +134,15 @@ erDiagram
         string metode
         decimal jumlah
         string status
+    }
+    kode_promo {
+        string id_promo PK "tambahan CR-001"
+        string kode "unik"
+        decimal persentase
+        int kuota "null = tanpa batas"
+        date berlaku_dari
+        date berlaku_sampai
+        boolean aktif
     }
     komisi_biaya_layanan {
         string id_komisi PK
@@ -203,7 +215,7 @@ erDiagram
 | Asal | Tabel |
 |---|---|
 | ERD awal (15 tabel) | akun_pengguna, siswa, tutor, profil_tutor, mata_pelajaran, tutor_mata_pelajaran, dokumen_verifikasi, jadwal_ketersediaan, pesanan, sesi_pembelajaran, pembayaran, komisi_biaya_layanan, rating_ulasan, keluhan, pencairan_dana_tutor |
-| Tambahan aplikasi | pengaturan, riwayat_status_pesanan, riwayat_verifikasi_tutor, riwayat_status_akun, permintaan_jadwal_ulang, pengembalian_dana, notifications, password_reset_tokens, sessions |
+| Tambahan aplikasi | kode_promo (CR-001), pengaturan, riwayat_status_pesanan, riwayat_verifikasi_tutor, riwayat_status_akun, permintaan_jadwal_ulang, pengembalian_dana, notifications, password_reset_tokens, sessions |
 | Bawaan Laravel (bukan data bisnis) | cache, cache_locks, jobs, job_batches, failed_jobs, migrations |
 
 Catatan:
@@ -259,6 +271,7 @@ stateDiagram-v2
 ```
 
 - `belum_dicatat` dan `dikembalikan` bukan nilai kolom: `status_konfirmasi` masih kosong, dan sesi yang dikembalikan ditandai dengan `id_pengembalian`.
+- Uang per sesi (`PembagianSesi`): nilai sesi = total_biaya ÷ jumlah pertemuan; komisi dari harga kotor; bagian tutor = nilai − komisi (promo tidak mengubahnya); dibayar = nilai − porsi potongan promo. Pengembalian dana memakai angka **dibayar**. Sisa pembulatan masuk ke sesi terakhir, jadi semua sesi pas berjumlah total, komisi, potongan, dan pembayaran.
 - Uang tutor per sesi: bagian tutor (nilai sesi − komisi) menjadi **saldo tersedia** saat `dikonfirmasi` atau `dikonfirmasi_otomatis`, dan berstatus **dana ditahan** sebelum itu. Sesi `tidak_sah` dan yang dikembalikan tidak menjadi hak tutor.
 
 ## 4. Status verifikasi tutor
@@ -294,7 +307,7 @@ flowchart LR
         cari[Pencarian tutor]
         daftar[Pendaftaran tutor dan aktivasi internal]
         verif[Verifikasi tutor]
-        pesan[Pemesanan dan penahanan slot]
+        pesan[Pemesanan, penahanan slot, kode promo]
         bayar[Konfirmasi pembayaran simulasi + webhook HMAC]
         sesi[Sesi - tautan meeting, catat, konfirmasi, jadwal ulang]
         ulas[Ulasan dan moderasi]
@@ -345,9 +358,10 @@ Aturan alur yang dipusatkan di satu tempat:
 | Kelas layanan | Tanggung jawab |
 |---|---|
 | `AlurPesanan` | Semua perubahan status pesanan (dengan kunci baris), penahanan dan pelepasan slot, pembuatan sesi, linimasa |
-| `PemrosesPembayaran` | Memulai pembayaran dan memproses hasilnya dari halaman konfirmasi pembayaran maupun webhook (idempoten, pembayaran terlambat ditolak) |
+| `PromoPesanan` | Memeriksa kode promo (aktif, masa berlaku, pesanan pertama, satu kali per akun, kuota dari pesanan hidup) saat pratinjau, lalu sekali lagi dengan penguncian akun dan kode di transaksi `AlurPesanan::buat` |
+| `PemrosesPembayaran` | Memulai pembayaran sebesar total − potongan promo dan memproses hasilnya dari halaman konfirmasi pembayaran maupun webhook (idempoten, pembayaran terlambat ditolak) |
 | `KonfirmasiSesi` | Konfirmasi, sanggahan, konfirmasi otomatis 48 jam, putusan admin |
-| `PembagianSesi`, `SaldoTutor`, `LaporanRingkasan` | Satu rumus uang: nilai, komisi, dan bagian tutor per sesi; saldo tersedia, dana ditahan, komisi diakui |
+| `PembagianSesi`, `SaldoTutor`, `LaporanRingkasan` | Satu rumus uang: nilai, komisi, bagian tutor, potongan, dan nilai dibayar per sesi; saldo tersedia, dana ditahan, komisi diakui, potongan promo, komisi bersih |
 | `VerifikasiTutor`, `PendaftaranTutor`, `AktivasiTutor` | Alur pendaftaran dan keputusan admin |
 | `Pemberitahu` | Semua notifikasi, dikirim setelah transaksi database berhasil |
 

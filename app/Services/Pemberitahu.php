@@ -51,7 +51,7 @@ class Pemberitahu
         $this->kirim($this->wali($pesanan), new Pemberitahuan(
             JenisNotifikasi::PesananDiterima,
             'Pesanan diterima tutor',
-            "{$pesanan->tutor->nama} menerima pesanan {$pesanan->id_pesanan}. Bayar sebelum ".Format::waktu($pesanan->ditahan_hingga).' supaya jadwalnya tidak dilepas.',
+            "{$pesanan->tutor->nama} menerima pesanan {$pesanan->id_pesanan}. Tagihan ".$this->rincianTagihan($pesanan).'. Bayar sebelum '.Format::waktu($pesanan->ditahan_hingga).' supaya jadwalnya tidak dilepas.',
             route('pesanan.show', $pesanan),
         ));
     }
@@ -103,7 +103,7 @@ class Pemberitahu
         $this->kirim($this->wali($pesanan), new Pemberitahuan(
             JenisNotifikasi::PembayaranBerhasil,
             'Pembayaran berhasil, pesanan dikonfirmasi',
-            "Pesanan {$pesanan->id_pesanan} sudah dibayar. Sesi pertama dengan {$pesanan->tutor->nama} {$mulai}.",
+            "Pesanan {$pesanan->id_pesanan} sudah dibayar: ".$this->rincianTagihan($pesanan).". Sesi pertama dengan {$pesanan->tutor->nama} {$mulai}.",
             route('pesanan.show', $pesanan),
         ));
 
@@ -113,6 +113,18 @@ class Pemberitahu
             "Pesanan {$pesanan->id_pesanan} ({$pesanan->mapel->label()} untuk {$pesanan->siswa->nama}) sudah dibayar. Sesi pertama {$mulai}.",
             route('tutor.pesanan.show', $pesanan),
         ));
+    }
+
+    /**
+     * "Rp360.000", or with a promo "Rp324.000 (harga normal Rp360.000, potongan promo Rp36.000)".
+     */
+    private function rincianTagihan(Pesanan $pesanan): string
+    {
+        if (! $pesanan->punyaPotongan()) {
+            return Format::rupiah($pesanan->total_biaya);
+        }
+
+        return Format::rupiah($pesanan->totalDibayar()).' (harga normal '.Format::rupiah($pesanan->total_biaya).', potongan promo '.Format::rupiah($pesanan->potongan).')';
     }
 
     public function pesananKedaluwarsa(Pesanan $pesanan, string $sebab): void

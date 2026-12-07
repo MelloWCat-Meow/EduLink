@@ -37,6 +37,7 @@ class AdminTest extends TestCase
     #[TestWith(['admin.keluhan.index'])]
     #[TestWith(['admin.ulasan.index'])]
     #[TestWith(['admin.komisi.edit'])]
+    #[TestWith(['admin.promo.index'])]
     #[TestWith(['admin.pencairan.index'])]
     #[TestWith(['admin.pengguna.index'])]
     public function test_every_admin_page_opens_for_admins_and_refuses_parents(string $route): void

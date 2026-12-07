@@ -47,7 +47,8 @@ class PemrosesPembayaran
 
             return $terkunci->pembayaran()->create([
                 'metode' => $metode,
-                'jumlah' => $terkunci->total_biaya,
+                // What the parent actually pays: the gross total less the promo discount.
+                'jumlah' => $terkunci->totalDibayar(),
                 'status' => StatusPembayaran::Pending,
             ]);
         });

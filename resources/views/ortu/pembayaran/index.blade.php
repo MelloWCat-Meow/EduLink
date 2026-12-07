@@ -29,7 +29,7 @@
             <div class="overflow-x-auto">
                 <table class="tabel">
                     <thead>
-                        <tr><th scope="col">Nomor</th><th scope="col">Pesanan</th><th scope="col">Cara bayar</th><th scope="col" class="text-right">Jumlah</th><th scope="col">Status</th><th scope="col">Waktu</th></tr>
+                        <tr><th scope="col">Nomor</th><th scope="col">Pesanan</th><th scope="col">Cara bayar</th><th scope="col" class="text-right">Harga normal</th><th scope="col" class="text-right">Potongan</th><th scope="col" class="text-right">Dibayar</th><th scope="col">Status</th><th scope="col">Waktu</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($daftarPembayaran as $pembayaran)
@@ -40,7 +40,9 @@
                                     <span class="block text-[0.875rem] text-pensil-muda">{{ $pembayaran->pesanan->mapel->label() }}, {{ $pembayaran->pesanan->tutor->nama }}</span>
                                 </td>
                                 <td>{{ $pembayaran->metode->label() }}</td>
-                                <td class="angka text-right">{{ Format::rupiah($pembayaran->jumlah) }}</td>
+                                <td class="angka text-right">{{ Format::rupiah($pembayaran->pesanan->total_biaya) }}</td>
+                                <td class="angka text-right">{{ $pembayaran->pesanan->punyaPotongan() ? '−'.Format::rupiah($pembayaran->pesanan->potongan) : '–' }}</td>
+                                <td class="angka text-right font-bold">{{ Format::rupiah($pembayaran->jumlah) }}</td>
                                 <td><x-dasbor.label :tone="$pembayaran->status->tone()">{{ $pembayaran->status->label() }}</x-dasbor.label></td>
                                 <td class="whitespace-nowrap">{{ Format::waktu($pembayaran->diproses_pada ?? $pembayaran->created_at) }}</td>
                             </tr>

@@ -18,8 +18,12 @@ use Illuminate\Support\Collection;
  * straight from the database:
  *
  * - orders per status and per day: orders created in the month;
- * - successful transactions: payments the gateway confirmed in the month;
- * - commission income: commissions fixed (at payment) in the month;
+ * - successful transactions: payments confirmed in the month, at the amount
+ *   actually paid (after any promo discount);
+ * - commission income: commission per session, in the month the session was
+ *   confirmed, from the gross price; the promo discount the platform bears is
+ *   recognised the same way (per confirmed session), and net commission is
+ *   commission minus that discount. It may be small or negative;
  * - busiest tutors: orders created in the month that were not rejected or cancelled;
  * - tutors awaiting verification and open complaints: the current queue.
  */
@@ -33,6 +37,9 @@ class LaporanRingkasan
      *     total_transaksi: string,
      *     jumlah_transaksi: int,
      *     pendapatan_komisi: string,
+     *     potongan_promo: string,
+     *     pendapatan_komisi_bersih: string,
+     *     potongan_transaksi: string,
      *     tutor_menunggu_verifikasi: int,
      *     keluhan_terbuka: int,
      *     tutor_terlaris: Collection<int, Tutor>,
@@ -59,10 +66,15 @@ class LaporanRingkasan
             ->selectRaw('COUNT(*) as jumlah, COALESCE(SUM(jumlah), 0) as total')
             ->first();
 
+        // Discounts on the payments of the month (an order has at most one successful payment).
+        $potonganTransaksi = Pesanan::query()
+            ->whereIn('id_pesanan', Pembayaran::query()->select('id_pesanan')->where('status', StatusPembayaran::Berhasil)->whereBetween('diproses_pada', $rentang))
+            ->sum('potongan');
+
         // Commission is recognised per session, in the month that session was
         // confirmed (by the parent, automatically, or by the admin's ruling).
         // "Ditahan" is the commission of sessions not settled yet, right now.
-        [$komisi, $komisiDitahan] = $this->komisi($rentang);
+        [$komisi, $komisiDitahan, $potongan] = $this->komisi($rentang);
 
         // Refunds by the month the admin cancelled the order (when the debt arose).
         $pengembalian = PengembalianDana::query()->whereBetween('created_at', $rentang)
@@ -86,6 +98,9 @@ class LaporanRingkasan
             'total_transaksi' => bcadd((string) $transaksi->total, '0', 2),
             'jumlah_transaksi' => (int) $transaksi->jumlah,
             'pendapatan_komisi' => $komisi,
+            'potongan_promo' => $potongan,
+            'pendapatan_komisi_bersih' => bcsub($komisi, $potongan, 2),
+            'potongan_transaksi' => bcadd((string) $potonganTransaksi, '0', 2),
             'komisi_ditahan' => $komisiDitahan,
             'total_pengembalian' => bcadd((string) $pengembalian->total, '0', 2),
             'jumlah_pengembalian' => (int) $pengembalian->jumlah,
@@ -104,12 +119,16 @@ class LaporanRingkasan
 
     /**
      * @param  array{0: Carbon, 1: Carbon}  $rentang
-     * @return array{0: string, 1: string} recognised in the period, held now
+     *                                                A confirmed session brings its commission and costs its share of the
+     *                                                promo discount. A refunded or not-valid session does neither: the
+     *                                                parent gets back what they paid for it and the tutor gets nothing.
+     * @return array{0: string, 1: string, 2: string} commission recognised in the period, commission held now, discount recognised in the period
      */
     private function komisi(array $rentang): array
     {
         $diakui = '0.00';
         $ditahan = '0.00';
+        $potongan = '0.00';
 
         $pesanan = Pesanan::query()->whereHas('komisi')->with(['komisi', 'sesi'])->get();
 
@@ -119,12 +138,13 @@ class LaporanRingkasan
 
                 if ($porsi['keadaan'] === 'tersedia' && $dikonfirmasiPada !== null && $dikonfirmasiPada->between($rentang[0], $rentang[1])) {
                     $diakui = bcadd($diakui, $porsi['komisi'], 2);
+                    $potongan = bcadd($potongan, $porsi['potongan'], 2);
                 } elseif ($porsi['keadaan'] === 'ditahan') {
                     $ditahan = bcadd($ditahan, $porsi['komisi'], 2);
                 }
             }
         }
 
-        return [$diakui, $ditahan];
+        return [$diakui, $ditahan, $potongan];
     }
 }
