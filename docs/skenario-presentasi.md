@@ -103,6 +103,15 @@ Opsional (30 detik): sebagai Andi, buka pesanan itu, isi tautan Google Meet di *
 
 **Jelaskan:** komisi platform baru diakui saat sesinya dikonfirmasi, bukan saat pembayaran masuk.
 
+### Opsional: kode promo CR-001 (±2 menit)
+**Akun:** orang tua baru `agus.setiawan@edulink.test` (`orangtua123`), yang belum pernah memesan, lalu admin.
+
+- Pesan tutor seperti langkah 1 dan isi **Kode promo** `BIMBEL10`. Di **Periksa pesanan** tampil harga normal, potongan 10%, dan total yang harus dibayar.
+- Coba kode yang sama dengan Siti: ditolak dengan pesan "Kode hanya untuk pesanan pertama", karena Siti sudah pernah membayar.
+- Sebagai admin, buka **Kode promo**: BIMBEL10 dengan jumlah terpakai/kuota 50. Setelah pesanan Agus dibayar dan sesinya dikonfirmasi, **Ringkasan** menampilkan **Potongan promo** dan **Pendapatan komisi bersih**.
+
+**Jelaskan:** potongan ditanggung platform. Komisi tetap dihitung dari harga normal, bagian tutor tidak berubah, jadi pendapatan bersih platform = komisi − potongan (bisa kecil, bahkan negatif). Pesanan yang batal sebelum dibayar tidak menghabiskan kuota atau hak promo orang tua.
+
 ---
 
 ## Alur kedua: pendaftaran dan verifikasi tutor (±3 menit)
@@ -143,4 +152,6 @@ Opsional, kalau ingin menunjukkan aktivasi: di `/aktivasi-tutor` masukkan `lesta
 | Ingin menunjukkan konfirmasi otomatis 48 jam | Tunjukkan sesi Dewi yang sudah **Dikonfirmasi otomatis** di data contoh. Batas 48 jam tidak bisa dipercepat. |
 | Ngrok putus atau lambat | Presentasikan dari `http://127.0.0.1:8000` di laptop; ubah `APP_URL` kembali dan jalankan `php artisan optimize:clear`. |
 | Lupa kata sandi akun demo | Semua tutor `tutor12345`, orang tua `orangtua123`, admin `admin12345`. Daftar lengkap dicetak oleh `atur-ulang-data`. |
+| Kode promo ditolak "hanya untuk pesanan pertama" | Memang begitu untuk Siti dan Budi. Pakai akun orang tua tanpa pesanan, mis. `agus.setiawan@edulink.test`. |
+| Kode promo ditolak "sudah memakai kode promo" | Akun itu sudah punya pesanan berpromo yang masih berjalan. Batalkan pesanan itu, atau pakai akun orang tua lain. |
 | Perlu tautan reset kata sandi admin | Tidak pernah tampil di layar. Ambil dari log dengan perintah di README, bagian "Mengambil tautan admin dari log email". |

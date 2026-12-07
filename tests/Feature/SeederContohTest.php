@@ -13,12 +13,14 @@ use App\Models\AkunPengguna;
 use App\Models\DokumenVerifikasi;
 use App\Models\JadwalKetersediaan;
 use App\Models\Keluhan;
+use App\Models\KodePromo;
 use App\Models\PengembalianDana;
 use App\Models\Pesanan;
 use App\Models\SesiPembelajaran;
 use App\Models\Tutor;
 use App\Services\SaldoTutor;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\KodePromoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +63,7 @@ class SeederContohTest extends TestCase
         $siti = AkunPengguna::query()->where('kontak', 'siti.aminah@edulink.test')->sole();
         $siti->forceFill(['kredensial' => 'sandiBaru123'])->save();
 
-        $jumlah = fn (): array => collect(['akun_pengguna', 'siswa', 'tutor', 'pesanan', 'pembayaran', 'sesi_pembelajaran', 'mata_pelajaran'])
+        $jumlah = fn (): array => collect(['akun_pengguna', 'siswa', 'tutor', 'pesanan', 'pembayaran', 'sesi_pembelajaran', 'mata_pelajaran', 'kode_promo'])
             ->mapWithKeys(fn (string $tabel): array => [$tabel => DB::table($tabel)->count()])
             ->all();
         $sebelum = $jumlah();
@@ -71,6 +73,26 @@ class SeederContohTest extends TestCase
         $this->assertSame($sebelum, $jumlah());
         $this->assertModelExists($baru);
         $this->assertTrue(Hash::check('sandiBaru123', $siti->refresh()->kredensial));
+    }
+
+    public function test_the_promo_code_is_seeded_once_and_also_on_a_database_seeded_before(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $promo = KodePromo::query()->where('kode', KodePromoSeeder::KODE)->sole();
+        $this->assertSame('10.00', $promo->persentase);
+        $this->assertSame(50, $promo->kuota);
+        $this->assertSame(now()->addYear()->endOfYear()->toDateString(), $promo->berlaku_sampai->toDateString());
+
+        // The admin's changes survive the next deploy.
+        $promo->update(['kuota' => 80, 'aktif' => false]);
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+        $this->assertSame([80, false], [$promo->refresh()->kuota, $promo->aktif]);
+
+        // A database seeded before CR-001 gets the code on its next deploy.
+        $promo->delete();
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+        $this->assertSame(1, KodePromo::query()->where('kode', KodePromoSeeder::KODE)->count());
     }
 
     public function test_seeded_guardians_own_their_children_through_id_akun(): void

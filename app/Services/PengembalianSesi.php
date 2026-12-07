@@ -13,7 +13,10 @@ use Illuminate\Support\Collection;
  * Pays sessions back to the parent: sessions ruled not valid, and sessions
  * not held when the admin cancels a paid order. They join the order's open
  * refund (perlu_diproses) if there is one, else a new refund, whose amount is
- * the sum of its sessions' value. Call inside the caller's transaction.
+ * the sum of what the parent actually paid for its sessions (gross value less
+ * the session's share of a promo discount; see PembagianSesi). Each session
+ * belongs to at most one refund, so the refunds of an order never add up to
+ * more than the order's payment. Call inside the caller's transaction.
  */
 class PengembalianSesi
 {
@@ -40,7 +43,7 @@ class PengembalianSesi
         $semuaSesi = $pesanan->sesi()->get();
         $pembagian = PembagianSesi::untuk($pesanan, $semuaSesi, $pesanan->komisi()->value('nominal'));
         $nominal = $semuaSesi->where('id_pengembalian', $pengembalian->id_pengembalian)
-            ->reduce(fn (string $jumlah, SesiPembelajaran $satu): string => bcadd($jumlah, $pembagian[$satu->id_sesi]['nilai'], 2), '0.00');
+            ->reduce(fn (string $jumlah, SesiPembelajaran $satu): string => bcadd($jumlah, $pembagian[$satu->id_sesi]['dibayar'], 2), '0.00');
 
         $pengembalian->update(['nominal' => $nominal]);
 

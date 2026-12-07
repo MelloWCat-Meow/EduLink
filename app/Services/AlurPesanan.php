@@ -34,10 +34,13 @@ class AlurPesanan
      */
     public const MASA_TAHAN_JAM = 24;
 
-    public function __construct(private Pemberitahu $pemberitahu, private PengembalianSesi $pengembalianSesi) {}
+    public function __construct(private Pemberitahu $pemberitahu, private PengembalianSesi $pengembalianSesi, private PromoPesanan $promoPesanan) {}
 
     /**
-     * @param  array{siswa: Siswa, tutor: Tutor, mapel: MataPelajaran, id_jadwal: string, mode: ModeBelajar, durasi: int, tanggal_mulai: Carbon, jumlah_pertemuan: int}  $data
+     * The promo code, when given, is checked again here with the account and
+     * the code locked; the preview's answer is not trusted.
+     *
+     * @param  array{siswa: Siswa, tutor: Tutor, mapel: MataPelajaran, id_jadwal: string, mode: ModeBelajar, durasi: int, tanggal_mulai: Carbon, jumlah_pertemuan: int, kode_promo?: string|null}  $data
      */
     public function buat(array $data, AkunPengguna $oleh): Pesanan
     {
@@ -55,6 +58,8 @@ class AlurPesanan
             }
 
             $tarif = (string) $data['tutor']->profil->tarif;
+            $total = self::hitungTotal($tarif, $data['durasi'], $data['jumlah_pertemuan']);
+            $promo = filled($data['kode_promo'] ?? null) ? $this->promoPesanan->periksa($data['kode_promo'], $oleh, kunci: true) : null;
 
             $pesanan = new Pesanan([
                 'id_siswa' => $data['siswa']->id_siswa,
@@ -66,15 +71,17 @@ class AlurPesanan
                 'tanggal_mulai' => $data['tanggal_mulai']->toDateString(),
                 'jumlah_pertemuan' => $data['jumlah_pertemuan'],
                 'tarif_per_jam' => $tarif,
-                'total_biaya' => self::hitungTotal($tarif, $data['durasi'], $data['jumlah_pertemuan']),
+                'total_biaya' => $total,
             ]);
+            $pesanan->id_promo = $promo?->id_promo;
+            $pesanan->potongan = $promo ? PromoPesanan::potongan($total, $promo) : '0.00';
             $pesanan->status = StatusPesanan::MenungguKonfirmasiTutor;
             $pesanan->ditahan_hingga = now()->addHours(self::MASA_TAHAN_JAM);
             $pesanan->save();
 
             $jadwal->update(['status' => StatusJadwal::Ditahan]);
 
-            $this->catatRiwayat($pesanan, 'Pesanan dibuat. Menunggu tutor menerima.', $oleh);
+            $this->catatRiwayat($pesanan, 'Pesanan dibuat. Menunggu tutor menerima.'.($promo ? " Kode promo {$promo->kode} dipakai: potongan ".Format::rupiah($pesanan->potongan).'.' : ''), $oleh);
             $this->pemberitahu->pesananBaru($pesanan);
 
             return $pesanan;

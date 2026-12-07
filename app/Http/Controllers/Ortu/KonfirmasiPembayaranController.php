@@ -22,7 +22,7 @@ class KonfirmasiPembayaranController extends Controller
 {
     public function show(Pembayaran $pembayaran): View|RedirectResponse
     {
-        $pembayaran->load('pesanan.tutor', 'pesanan.siswa', 'pesanan.mapel');
+        $pembayaran->load('pesanan.tutor', 'pesanan.siswa', 'pesanan.mapel', 'pesanan.promo');
 
         if ($pembayaran->status !== StatusPembayaran::Pending) {
             return redirect()->route('pesanan.show', $pembayaran->id_pesanan)

@@ -116,6 +116,11 @@
                                    aria-describedby="isian-jumlah_pertemuan-petunjuk @error('jumlah_pertemuan') isian-jumlah_pertemuan-galat @enderror" @error('jumlah_pertemuan') aria-invalid="true" @enderror>
                         </x-dasbor.field>
                     </div>
+
+                    <x-dasbor.field name="kode_promo" label="Kode promo (opsional)" hint="Untuk pesanan pertama, misalnya dari kartu yang dibagikan saat pembagian rapor. Potongan tampil di langkah berikutnya.">
+                        <input id="isian-kode_promo" name="kode_promo" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ $isi('kode_promo') }}" class="kontrol w-full uppercase sm:w-64"
+                               aria-describedby="isian-kode_promo-petunjuk @error('kode_promo') isian-kode_promo-galat @enderror" @error('kode_promo') aria-invalid="true" @enderror>
+                    </x-dasbor.field>
                 </div>
             </x-dasbor.panel>
 

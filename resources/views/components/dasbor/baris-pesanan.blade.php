@@ -15,6 +15,9 @@
     </div>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 sm:flex-col sm:items-end">
         <x-dasbor.status :status="$pesanan->status" />
-        <span class="angka font-bold">{{ \App\Support\Format::rupiah($pesanan->total_biaya) }}</span>
+        <span class="angka font-bold">{{ \App\Support\Format::rupiah($untukTutor ? $pesanan->total_biaya : $pesanan->totalDibayar()) }}</span>
+        @if (! $untukTutor && $pesanan->punyaPotongan())
+            <span class="text-[0.8125rem] text-pensil-muda">setelah promo, dari <s class="angka">{{ \App\Support\Format::rupiah($pesanan->total_biaya) }}</s></span>
+        @endif
     </div>
 </li>

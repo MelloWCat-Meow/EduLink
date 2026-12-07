@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AkunAdminController;
 use App\Http\Controllers\Admin\KeluhanController as AdminKeluhanController;
+use App\Http\Controllers\Admin\KodePromoController;
 use App\Http\Controllers\Admin\KomisiController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\PencairanController;
@@ -168,6 +169,14 @@ Route::middleware(['auth', 'lepas-penahanan'])->group(function (): void {
 
         Route::get('/komisi', [KomisiController::class, 'edit'])->name('komisi.edit');
         Route::put('/komisi', [KomisiController::class, 'update'])->name('komisi.update');
+
+        Route::get('/kode-promo', [KodePromoController::class, 'index'])->name('promo.index');
+        Route::post('/kode-promo', [KodePromoController::class, 'store'])->name('promo.store');
+        Route::get('/kode-promo/{promo}', [KodePromoController::class, 'edit'])->name('promo.edit');
+        Route::put('/kode-promo/{promo}', [KodePromoController::class, 'update'])->name('promo.update');
+        Route::post('/kode-promo/{promo}/aktifkan', [KodePromoController::class, 'aktifkan'])->name('promo.aktifkan');
+        Route::post('/kode-promo/{promo}/nonaktifkan', [KodePromoController::class, 'nonaktifkan'])->name('promo.nonaktifkan');
+        Route::delete('/kode-promo/{promo}', [KodePromoController::class, 'destroy'])->name('promo.destroy');
 
         Route::get('/pencairan', [PencairanController::class, 'index'])->name('pencairan.index');
         Route::post('/pencairan/{pencairan}/setujui', [PencairanController::class, 'setujui'])->name('pencairan.setujui');

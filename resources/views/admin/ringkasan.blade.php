@@ -22,8 +22,10 @@
 
     <dl class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         @foreach ([
-            ['Transaksi berhasil', Format::rupiah($r['total_transaksi']), $r['jumlah_transaksi'].' pembayaran', null],
-            ['Pendapatan komisi', Format::rupiah($r['pendapatan_komisi']), 'dari sesi yang dikonfirmasi bulan ini', route('admin.komisi.edit')],
+            ['Transaksi berhasil', Format::rupiah($r['total_transaksi']), $r['jumlah_transaksi'].' pembayaran, setelah potongan promo '.Format::rupiah($r['potongan_transaksi']), null],
+            ['Pendapatan komisi', Format::rupiah($r['pendapatan_komisi']), 'dari sesi yang dikonfirmasi bulan ini, sebelum potongan promo', route('admin.komisi.edit')],
+            ['Potongan promo', Format::rupiah($r['potongan_promo']), 'ditanggung platform, dari sesi yang dikonfirmasi bulan ini', route('admin.promo.index')],
+            ['Pendapatan komisi bersih', Format::rupiah($r['pendapatan_komisi_bersih']), 'pendapatan komisi dikurangi potongan promo', null],
             ['Komisi ditahan', Format::rupiah($r['komisi_ditahan']), 'sesi belum dikonfirmasi, saat ini', null],
             ['Pengembalian dana', Format::rupiah($r['total_pengembalian']), $r['jumlah_pengembalian'].' pesanan dibatalkan bulan ini', route('admin.pengembalian.index')],
             ['Tutor menunggu verifikasi', $r['tutor_menunggu_verifikasi'], 'antrean saat ini', route('admin.verifikasi.index')],

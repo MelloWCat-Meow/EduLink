@@ -4,6 +4,7 @@ namespace Tests\Feature\Database;
 
 use App\Enums\MetodePembayaran;
 use App\Enums\StatusPembayaran;
+use App\Models\KodePromo;
 use App\Models\KomisiBiayaLayanan;
 use App\Models\Tutor;
 use App\Services\LaporanRingkasan;
@@ -69,6 +70,32 @@ class ViewLaporanTest extends TestCase
 
         $this->assertSame(1, (int) $baris->jumlah_pending);
         $this->assertSame('60.00', number_format((float) $baris->persen_berhasil, 2, '.', ''));
+    }
+
+    public function test_daily_transactions_count_the_amount_paid_and_the_promo_discount(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-12 09:00'));
+        KodePromo::factory()->create(['kode' => 'BIMBEL10', 'persentase' => 10, 'kuota' => null]);
+
+        // Rp300.000 gross each: one at full price, one with Rp30.000 off.
+        $biasa = $this->pesananDibayar();
+        $promo = $this->pesananDibayar(ubah: ['kode_promo' => 'BIMBEL10']);
+
+        $baris = DB::table('v_laporan_transaksi_harian')->where('tanggal', '2026-11-12')->sole();
+
+        $this->assertSame(2, (int) $baris->jumlah_pembayaran);
+        $this->assertSame('570000.00', bcadd((string) $baris->total_pembayaran, '0', 2));
+        $this->assertSame('30000.00', bcadd((string) $baris->total_potongan, '0', 2));
+        // Commission stays on the gross price: 15% of Rp300.000, twice.
+        $this->assertSame('90000.00', bcadd((string) $baris->total_komisi, '0', 2));
+        $this->assertSame(
+            bcadd((string) $biasa->komisi->nominal, (string) $promo->komisi->nominal, 2),
+            bcadd((string) $baris->total_komisi, '0', 2),
+        );
+
+        $ringkasan = app(LaporanRingkasan::class)->untuk('2026-11');
+        $this->assertSame($ringkasan['total_transaksi'], bcadd((string) $baris->total_pembayaran, '0', 2));
+        $this->assertSame($ringkasan['potongan_transaksi'], bcadd((string) $baris->total_potongan, '0', 2));
     }
 
     public function test_daily_transactions_only_count_successful_payments_and_match_the_admin_summary(): void

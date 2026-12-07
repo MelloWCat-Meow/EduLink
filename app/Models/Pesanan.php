@@ -30,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property int $jumlah_pertemuan
  * @property string $tarif_per_jam
  * @property string $total_biaya
+ * @property string|null $id_promo
+ * @property string $potongan
  * @property Carbon|null $ditahan_hingga
  * @property string|null $tautan_meeting
  * @property Carbon $created_at
@@ -74,6 +76,7 @@ class Pesanan extends Model
             'jumlah_pertemuan' => 'integer',
             'tarif_per_jam' => 'decimal:2',
             'total_biaya' => 'decimal:2',
+            'potongan' => 'decimal:2',
         ];
     }
 
@@ -84,6 +87,41 @@ class Pesanan extends Model
     protected function milikAkun(Builder $query, string $idAkun): void
     {
         $query->whereIn('id_siswa', Siswa::query()->select('id_siswa')->where('id_akun', $idAkun));
+    }
+
+    /**
+     * Orders that count against a promo code and against the parent's one
+     * use: still running (waiting, paid, finished), or cancelled after they
+     * were paid (they have a commission row). Orders rejected, cancelled or
+     * expired before payment give the use back.
+     */
+    #[Scope]
+    protected function memakaiPromo(Builder $query): void
+    {
+        $query->whereNotNull('id_promo')->where(fn (Builder $hidup) => $hidup
+            ->whereIn('status', [StatusPesanan::MenungguKonfirmasiTutor, StatusPesanan::MenungguPembayaran, StatusPesanan::Dibayar, StatusPesanan::Selesai])
+            ->orWhereHas('komisi'));
+    }
+
+    /**
+     * What the parent pays: the gross total less the promo discount.
+     */
+    public function totalDibayar(): string
+    {
+        return bcsub(bcadd((string) $this->total_biaya, '0', 2), bcadd((string) ($this->potongan ?? 0), '0', 2), 2);
+    }
+
+    public function punyaPotongan(): bool
+    {
+        return bccomp((string) ($this->potongan ?? 0), '0', 2) === 1;
+    }
+
+    /**
+     * @return BelongsTo<KodePromo, $this>
+     */
+    public function promo(): BelongsTo
+    {
+        return $this->belongsTo(KodePromo::class, 'id_promo', 'id_promo');
     }
 
     public function isHoldExpired(): bool

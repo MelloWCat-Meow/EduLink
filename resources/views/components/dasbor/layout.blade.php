@@ -26,6 +26,7 @@
             ['admin.keluhan.index', 'Keluhan', 'admin.keluhan.*'],
             ['admin.ulasan.index', 'Ulasan', 'admin.ulasan.*'],
             ['admin.komisi.edit', 'Komisi', 'admin.komisi.*'],
+            ['admin.promo.index', 'Kode promo', 'admin.promo.*'],
             ['admin.pencairan.index', 'Pencairan dana', 'admin.pencairan.*'],
             ['admin.pengembalian.index', 'Pengembalian dana', 'admin.pengembalian.*'],
             ['admin.pengguna.index', 'Data pengguna', 'admin.pengguna.*'],

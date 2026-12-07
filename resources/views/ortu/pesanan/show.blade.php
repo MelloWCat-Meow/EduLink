@@ -29,7 +29,7 @@
                             </div>
                         </fieldset>
                         <x-dasbor.koreksi name="metode" />
-                        <button type="submit" class="tombol mt-4">Bayar {{ Format::rupiah($pesanan->total_biaya) }}</button>
+                        <button type="submit" class="tombol mt-4">Bayar {{ Format::rupiah($pesanan->totalDibayar()) }}</button>
                     </form>
                 </x-dasbor.panel>
             @endif
