@@ -44,7 +44,7 @@
                                 <td>{{ $pesanan->tutor->nama }}</td>
                                 <td class="whitespace-nowrap">{{ $pesanan->mapel->label() }}</td>
                                 <td><x-dasbor.status :status="$pesanan->status" /></td>
-                                <td class="angka text-right">{{ Format::rupiah($pesanan->total_biaya) }}</td>
+                                <td class="angka text-right">{{ Format::rupiah($pesanan->total_biaya) }}@if ($pesanan->punyaPotongan())<span class="block text-[0.8125rem] text-pensil-muda">promo −{{ Format::rupiah($pesanan->potongan) }}</span>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>

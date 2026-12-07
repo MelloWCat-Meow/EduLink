@@ -3,10 +3,13 @@
 namespace App\Http\Requests\Ortu;
 
 use App\Enums\ModeBelajar;
+use App\Exceptions\PromoDitolak;
 use App\Models\JadwalKetersediaan;
+use App\Models\KodePromo;
 use App\Models\MataPelajaran;
 use App\Models\Siswa;
 use App\Models\Tutor;
+use App\Services\PromoPesanan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -21,6 +24,13 @@ class PesanTutorRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('kode_promo')) {
+            $this->merge(['kode_promo' => KodePromo::rapikan($this->input('kode_promo'))]);
+        }
     }
 
     /**
@@ -39,6 +49,7 @@ class PesanTutorRequest extends FormRequest
             'durasi' => ['required', 'integer', Rule::in(self::PILIHAN_DURASI)],
             'tanggal_mulai' => ['required', 'date_format:Y-m-d', 'after:today', 'before_or_equal:'.now()->addDays(60)->toDateString()],
             'jumlah_pertemuan' => ['required', 'integer', 'min:1', 'max:'.self::MAKS_PERTEMUAN],
+            'kode_promo' => ['nullable', 'string', 'max:20'],
         ];
     }
 
@@ -63,6 +74,15 @@ class PesanTutorRequest extends FormRequest
 
                     if ($siswa->jenjang !== $mapel->jenjang) {
                         $errors->add('kode_mapel', "Mapel ini untuk jenjang {$mapel->jenjang}, sedangkan {$siswa->nama} di {$siswa->jenjang}.");
+                    }
+                }
+
+                // For the preview. AlurPesanan::buat checks again, with locks.
+                if ($this->filled('kode_promo') && ! $errors->has('kode_promo')) {
+                    try {
+                        app(PromoPesanan::class)->periksa($this->input('kode_promo'), $this->user());
+                    } catch (PromoDitolak $e) {
+                        $errors->add('kode_promo', $e->getMessage());
                     }
                 }
 
@@ -101,11 +121,12 @@ class PesanTutorRequest extends FormRequest
             'jumlah_pertemuan.integer' => 'Jumlah pertemuan harus angka bulat.',
             'jumlah_pertemuan.min' => 'Minimal 1 pertemuan.',
             'jumlah_pertemuan.max' => 'Maksimal '.self::MAKS_PERTEMUAN.' pertemuan dalam satu pesanan.',
+            'kode_promo.max' => 'Kode promo paling panjang 20 karakter.',
         ];
     }
 
     /**
-     * @return array{siswa: Siswa, tutor: Tutor, mapel: MataPelajaran, id_jadwal: string, mode: ModeBelajar, durasi: int, tanggal_mulai: Carbon, jumlah_pertemuan: int}
+     * @return array{siswa: Siswa, tutor: Tutor, mapel: MataPelajaran, id_jadwal: string, mode: ModeBelajar, durasi: int, tanggal_mulai: Carbon, jumlah_pertemuan: int, kode_promo: string|null}
      */
     public function dataPesanan(): array
     {
@@ -118,6 +139,7 @@ class PesanTutorRequest extends FormRequest
             'durasi' => $this->integer('durasi'),
             'tanggal_mulai' => Carbon::parse($this->input('tanggal_mulai')),
             'jumlah_pertemuan' => $this->integer('jumlah_pertemuan'),
+            'kode_promo' => $this->filled('kode_promo') ? (string) $this->input('kode_promo') : null,
         ];
     }
 }

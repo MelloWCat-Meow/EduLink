@@ -25,10 +25,11 @@ Urutan mengikuti alur: datang → mencari → masuk → memesan → membayar →
 | AU-03 | Lupa kata sandi | `/lupa-kata-sandi` | – | Form kosong | 1 | selesai (Desktop `67:2`, Mobile `68:2`) |
 | OT-01 | Beranda orang tua | `/beranda` | budi.santoso | Kartu "Sesi menunggu konfirmasi Anda" dengan sisa waktu | 1 | selesai (Desktop `69:2`, Mobile `70:2`) |
 | OT-02 | Data anak | `/anak` | siti.aminah | Dua anak | 1 | selesai (Desktop `71:2`, Mobile `72:2`) |
-| OT-03 | Form pesan tutor | `/tutor/{Andi}/pesan` | siti.aminah | Form kosong | 1 | selesai (Desktop `73:2`, Mobile `74:2`) |
+| OT-03 | Form pesan tutor | `/tutor/{Andi}/pesan` | siti.aminah | Form kosong | 1 | selesai (Desktop `73:2`, Mobile `74:2`); perlu capture ulang: kini ada isian "Kode promo (opsional)" |
 | OT-04 | Konfirmasi pesanan | `POST /tutor/{Andi}/pesan` | siti.aminah | Setelah Periksa pesanan (Raka, Bahasa Inggris SMP, Kamis 19.00) | 1 | selesai (Desktop `75:2`, Mobile `76:2`) |
 | OT-05 | Daftar pesanan | `/pesanan` | siti.aminah | Pesanan di semua status | 1 | selesai (Desktop `77:2`, Mobile `78:2`) |
-| OT-06 | Konfirmasi pembayaran | `/pembayaran/{id}/konfirmasi` | siti.aminah | Setelah klik Bayar pada pesanan menunggu pembayaran | 1 | selesai (Desktop `79:2`, Mobile `80:2`) |
+| OT-06 | Konfirmasi pembayaran | `/pembayaran/{id}/konfirmasi` | siti.aminah | Setelah klik Bayar pada pesanan menunggu pembayaran | 1 | perlu capture ulang (frame `79:2`/`80:2` masih halaman simulasi lama) |
+| OT-16 | Periksa pesanan dengan kode promo (CR-001) | `POST /tutor/{Andi}/pesan` | orang tua baru (belum pernah membayar) | Kode BIMBEL10: harga normal, potongan, total yang harus dibayar | 1 | belum di-capture |
 | OT-07 | Detail pesanan dibayar | `/pesanan/{Budi–Andi, sesi kemarin}` | budi.santoso | Sesi, tautan meeting, WhatsApp, kartu konfirmasi sesi | 1 | selesai (Desktop `81:2`, Mobile `82:2`) |
 | OT-08 | Detail pesanan selesai | `/pesanan/{selesai, belum diulas}` | siti.aminah | Form ulasan | 2 | selesai (Desktop `83:2`, Mobile `84:2`) |
 | OT-09 | Pembayaran | `/pembayaran` | siti.aminah | Riwayat pembayaran dan pengembalian | 2 | selesai (Desktop `85:2`, Mobile `86:2`) |
@@ -105,6 +106,8 @@ Urutan: ringkasan → verifikasi tutor → pesanan → keluhan → uang → data
 | AD-15 | Moderasi ulasan | `/admin/ulasan` | admin | Daftar ulasan | 2 | selesai (Desktop `175:2`, Mobile `176:2`) |
 | AD-16 | Komisi | `/admin/komisi` | admin | Persentase | 2 | selesai (Desktop `177:2`, Mobile `178:2`) |
 | AD-17 | Akun saya (admin) | `/admin/akun` | admin | Data akun | 2 | selesai (Desktop `179:2`, Mobile `180:2`) |
+| AD-18 | Kode promo (CR-001) | `/admin/kode-promo` | admin | Daftar kode dengan terpakai/kuota dan formulir buat kode (BIMBEL10 dari seeder) | 2 | belum di-capture |
+| AD-19 | Ubah kode promo (CR-001) | `/admin/kode-promo/{BIMBEL10}` | admin | Formulir ubah, nonaktifkan, pesanan terakhir | 2 | belum di-capture |
 
 ## Tidak di-capture
 

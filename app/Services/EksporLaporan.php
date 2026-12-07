@@ -36,13 +36,13 @@ class EksporLaporan
         $rentang = self::rentang($periode);
         $baris = [['Laporan EduLink Tutor', 'Periode '.$periode, 'Dibuat '.now()->format('Y-m-d H:i')], []];
 
-        $pesanan = Pesanan::query()->whereBetween('created_at', $rentang)->with(['siswa.wali', 'tutor', 'mapel'])->orderBy('created_at')->get();
+        $pesanan = Pesanan::query()->whereBetween('created_at', $rentang)->with(['siswa.wali', 'tutor', 'mapel', 'promo'])->orderBy('created_at')->get();
         $baris[] = ['PESANAN (menurut tanggal dibuat)'];
-        $baris[] = ['ID pesanan', 'Tanggal', 'Orang tua', 'Anak', 'Tutor', 'Mapel', 'Status', 'Total (Rp)'];
+        $baris[] = ['ID pesanan', 'Tanggal', 'Orang tua', 'Anak', 'Tutor', 'Mapel', 'Status', 'Total (Rp)', 'Kode promo', 'Potongan (Rp)', 'Tagihan (Rp)'];
         foreach ($pesanan as $p) {
-            $baris[] = [$p->id_pesanan, $this->waktu($p->created_at), $p->siswa->wali->nama, $p->siswa->nama, $p->tutor->nama, $p->mapel->label(), $p->status->label(), $this->rupiah($p->total_biaya)];
+            $baris[] = [$p->id_pesanan, $this->waktu($p->created_at), $p->siswa->wali->nama, $p->siswa->nama, $p->tutor->nama, $p->mapel->label(), $p->status->label(), $this->rupiah($p->total_biaya), (string) $p->promo?->kode, $this->rupiah($p->potongan), $this->rupiah($p->totalDibayar())];
         }
-        $baris[] = ['Jumlah', (string) $pesanan->count(), '', '', '', '', '', $this->rupiah($pesanan->sum('total_biaya'))];
+        $baris[] = ['Jumlah', (string) $pesanan->count(), '', '', '', '', '', $this->rupiah($pesanan->sum('total_biaya')), '', $this->rupiah($pesanan->sum('potongan')), $this->rupiah(bcsub((string) $pesanan->sum('total_biaya'), (string) $pesanan->sum('potongan'), 2))];
         $baris[] = [];
 
         $pembayaran = Pembayaran::query()->where('status', StatusPembayaran::Berhasil)->whereBetween('diproses_pada', $rentang)->orderBy('diproses_pada')->get();
@@ -70,13 +70,17 @@ class EksporLaporan
         usort($diakui, fn (array $a, array $b): int => $a[1]['sesi']->dikonfirmasi_pada <=> $b[1]['sesi']->dikonfirmasi_pada);
 
         $baris[] = ['KOMISI PLATFORM DIAKUI (per sesi, menurut tanggal sesi dikonfirmasi)'];
-        $baris[] = ['ID sesi', 'Tanggal dikonfirmasi', 'ID pesanan', 'Dikonfirmasi oleh', 'Persentase', 'Nilai sesi (Rp)', 'Komisi (Rp)'];
+        // Commission is taken from the gross session value; the promo discount
+        // on the same session is borne by the platform, so net = komisi - potongan.
+        $baris[] = ['ID sesi', 'Tanggal dikonfirmasi', 'ID pesanan', 'Dikonfirmasi oleh', 'Persentase', 'Nilai sesi (Rp)', 'Komisi (Rp)', 'Potongan promo (Rp)', 'Komisi bersih (Rp)'];
         $totalKomisi = '0.00';
+        $totalPotongan = '0.00';
         foreach ($diakui as [$p, $porsi]) {
-            $baris[] = [$porsi['sesi']->id_sesi, $this->waktu($porsi['sesi']->dikonfirmasi_pada), $p->id_pesanan, (string) $porsi['sesi']->dikonfirmasi_oleh, str_replace('.', ',', rtrim(rtrim((string) $p->komisi->persentase, '0'), '.')), $this->rupiah($porsi['nilai']), $this->rupiah($porsi['komisi'])];
+            $baris[] = [$porsi['sesi']->id_sesi, $this->waktu($porsi['sesi']->dikonfirmasi_pada), $p->id_pesanan, (string) $porsi['sesi']->dikonfirmasi_oleh, str_replace('.', ',', rtrim(rtrim((string) $p->komisi->persentase, '0'), '.')), $this->rupiah($porsi['nilai']), $this->rupiah($porsi['komisi']), $this->rupiah($porsi['potongan']), $this->rupiah(bcsub($porsi['komisi'], $porsi['potongan'], 2))];
             $totalKomisi = bcadd($totalKomisi, $porsi['komisi'], 2);
+            $totalPotongan = bcadd($totalPotongan, $porsi['potongan'], 2);
         }
-        $baris[] = ['Jumlah', (string) count($diakui), '', '', '', '', $this->rupiah($totalKomisi)];
+        $baris[] = ['Jumlah', (string) count($diakui), '', '', '', '', $this->rupiah($totalKomisi), $this->rupiah($totalPotongan), $this->rupiah(bcsub($totalKomisi, $totalPotongan, 2))];
         $baris[] = ['Komisi ditahan (sesi belum dikonfirmasi, saat laporan dibuat)', '', '', '', '', '', $this->rupiah($ditahan)];
         $baris[] = [];
 
@@ -116,9 +120,20 @@ class EksporLaporan
         return $nilai;
     }
 
+    /**
+     * Whole rupiah, half away from zero. Net commission can be negative.
+     */
     private function rupiah(int|float|string|null $nilai): string
     {
-        return bcadd(bcadd((string) ($nilai ?? 0), '0.5', 0), '0', 0);
+        $nilai = bcadd((string) ($nilai ?? 0), '0', 2);
+
+        if (bccomp($nilai, '0', 2) < 0) {
+            $positif = $this->rupiah(bcmul($nilai, '-1', 2));
+
+            return $positif === '0' ? '0' : '-'.$positif;
+        }
+
+        return bcadd($nilai, '0.5', 0);
     }
 
     private function waktu(?DateTimeInterface $waktu): string

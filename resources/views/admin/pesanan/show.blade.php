@@ -11,7 +11,11 @@
             <x-dasbor.panel heading="Rincian dan biaya">
                 <x-dasbor.rincian-pesanan :pesanan="$pesanan">
                     @if ($pesanan->komisi)
-                        <p class="mt-2 text-[0.9375rem]">Komisi platform {{ rtrim(rtrim($pesanan->komisi->persentase, '0'), '.') }}%: <span class="angka font-bold">{{ Format::rupiah($pesanan->komisi->nominal) }}</span> ({{ $pesanan->komisi->id_komisi }})</p>
+                        <p class="mt-2 text-[0.9375rem]">Komisi platform {{ rtrim(rtrim($pesanan->komisi->persentase, '0'), '.') }}% dari harga normal: <span class="angka font-bold">{{ Format::rupiah($pesanan->komisi->nominal) }}</span> ({{ $pesanan->komisi->id_komisi }})</p>
+                        <p class="text-[0.9375rem]">Bagian tutor: <span class="angka font-bold">{{ Format::rupiah(bcsub((string) $pesanan->total_biaya, (string) $pesanan->komisi->nominal, 2)) }}</span></p>
+                        @if ($pesanan->punyaPotongan())
+                            <p class="text-[0.9375rem]">Pendapatan bersih platform (komisi − potongan promo): <span class="angka font-bold">{{ Format::rupiah(bcsub((string) $pesanan->komisi->nominal, (string) $pesanan->potongan, 2)) }}</span></p>
+                        @endif
                     @endif
                 </x-dasbor.rincian-pesanan>
             </x-dasbor.panel>

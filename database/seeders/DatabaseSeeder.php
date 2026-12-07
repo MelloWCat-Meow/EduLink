@@ -15,6 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Added after the first deploy, so it runs even on a database that is
+        // already seeded. It creates the code only when it does not exist yet.
+        $this->call(KodePromoSeeder::class);
+
         // Idempotent: the seeders use create(), so skip when data already exists.
         // Deploys then never duplicate or wipe data; use migrate:fresh --seed to reset.
         if (AkunPengguna::query()->exists()) {

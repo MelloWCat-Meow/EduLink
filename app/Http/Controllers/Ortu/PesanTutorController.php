@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Ortu;
 use App\Enums\StatusJadwal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ortu\PesanTutorRequest;
+use App\Models\KodePromo;
 use App\Models\Tutor;
 use App\Services\AlurPesanan;
+use App\Services\PromoPesanan;
+use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -34,18 +37,26 @@ class PesanTutorController extends Controller
         $data = $request->dataPesanan();
 
         if (! $request->boolean('konfirmasi')) {
+            $total = AlurPesanan::hitungTotal((string) $tutor->profil->tarif, $data['durasi'], $data['jumlah_pertemuan']);
+            $promo = $data['kode_promo'] ? KodePromo::query()->where('kode', $data['kode_promo'])->firstOrFail() : null;
+            $potongan = $promo ? PromoPesanan::potongan($total, $promo) : '0.00';
+
             return view('ortu.pesan.konfirmasi', [
                 'tutor' => $tutor,
                 'data' => $data,
                 'jadwal' => $tutor->jadwal()->findOrFail($data['id_jadwal']),
-                'total' => AlurPesanan::hitungTotal((string) $tutor->profil->tarif, $data['durasi'], $data['jumlah_pertemuan']),
+                'total' => $total,
+                'promo' => $promo,
+                'potongan' => $potongan,
+                'dibayar' => bcsub($total, $potongan, 2),
             ]);
         }
 
         $pesanan = $alurPesanan->buat($data, $request->user());
+        $promo = $pesanan->punyaPotongan() ? ' Kode promo '.$data['kode_promo'].' dipakai: potongan '.Format::rupiah($pesanan->potongan).'.' : '';
 
         return redirect()->route('pesanan.show', $pesanan)
-            ->with('status', 'Pesanan '.$pesanan->id_pesanan.' terkirim. Tutor punya waktu '.AlurPesanan::MASA_TAHAN_JAM.' jam untuk menerima.');
+            ->with('status', 'Pesanan '.$pesanan->id_pesanan.' terkirim.'.$promo.' Tutor punya waktu '.AlurPesanan::MASA_TAHAN_JAM.' jam untuk menerima.');
     }
 
     private function tutorTampil(string $idTutor): Tutor

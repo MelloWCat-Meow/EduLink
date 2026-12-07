@@ -22,8 +22,11 @@
             <table class="tabel mt-2">
                 <tbody>
                     <tr><th scope="row">Pesanan dibuat</th><td class="angka text-right">{{ $r['jumlah_pesanan'] }}</td></tr>
-                    <tr><th scope="row">Transaksi berhasil ({{ $r['jumlah_transaksi'] }} pembayaran)</th><td class="angka text-right">{{ Format::rupiah($r['total_transaksi']) }}</td></tr>
-                    <tr><th scope="row">Pendapatan komisi (sesi dikonfirmasi pada periode ini)</th><td class="angka text-right">{{ Format::rupiah($r['pendapatan_komisi']) }}</td></tr>
+                    <tr><th scope="row">Transaksi berhasil ({{ $r['jumlah_transaksi'] }} pembayaran, jumlah yang dibayar)</th><td class="angka text-right">{{ Format::rupiah($r['total_transaksi']) }}</td></tr>
+                    <tr><th scope="row">Potongan promo pada transaksi itu</th><td class="angka text-right">{{ Format::rupiah($r['potongan_transaksi']) }}</td></tr>
+                    <tr><th scope="row">Pendapatan komisi (sesi dikonfirmasi pada periode ini, dari harga normal)</th><td class="angka text-right">{{ Format::rupiah($r['pendapatan_komisi']) }}</td></tr>
+                    <tr><th scope="row">Potongan promo ditanggung platform (sesi yang sama)</th><td class="angka text-right">{{ Format::rupiah($r['potongan_promo']) }}</td></tr>
+                    <tr><th scope="row">Pendapatan komisi bersih</th><td class="angka text-right">{{ Format::rupiah($r['pendapatan_komisi_bersih']) }}</td></tr>
                     <tr><th scope="row">Komisi ditahan (sesi belum dikonfirmasi, saat dicetak)</th><td class="angka text-right">{{ Format::rupiah($r['komisi_ditahan']) }}</td></tr>
                     <tr><th scope="row">Pengembalian dana ({{ $r['jumlah_pengembalian'] }} pesanan)</th><td class="angka text-right">{{ Format::rupiah($r['total_pengembalian']) }}</td></tr>
                     <tr><th scope="row">Tutor menunggu verifikasi (saat dicetak)</th><td class="angka text-right">{{ $r['tutor_menunggu_verifikasi'] }}</td></tr>
@@ -63,7 +66,7 @@
                 <p class="mt-2">Tidak ada pesanan pada periode ini.</p>
             @else
                 <table class="tabel mt-2 text-[0.8125rem]">
-                    <thead><tr><th scope="col">Pesanan</th><th scope="col">Tanggal</th><th scope="col">Orang tua / anak</th><th scope="col">Tutor</th><th scope="col">Mapel</th><th scope="col">Status</th><th scope="col" class="text-right">Total</th></tr></thead>
+                    <thead><tr><th scope="col">Pesanan</th><th scope="col">Tanggal</th><th scope="col">Orang tua / anak</th><th scope="col">Tutor</th><th scope="col">Mapel</th><th scope="col">Status</th><th scope="col" class="text-right">Total</th><th scope="col" class="text-right">Potongan</th></tr></thead>
                     <tbody>
                         @foreach ($daftarPesanan as $pesanan)
                             <tr>
@@ -74,6 +77,7 @@
                                 <td>{{ $pesanan->mapel->label() }}</td>
                                 <td>{{ $pesanan->status->label() }}</td>
                                 <td class="angka text-right">{{ Format::rupiah($pesanan->total_biaya) }}</td>
+                                <td class="angka text-right">{{ $pesanan->punyaPotongan() ? Format::rupiah($pesanan->potongan) : '–' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

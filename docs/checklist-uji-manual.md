@@ -44,6 +44,8 @@ Centang kolom **HP** dan **Desktop** setelah dicek.
 | Detail pesanan: linimasa status, hitung mundur batas waktu | ☐ | ☐ |
 | **Bayar Rp…** → halaman **Konfirmasi pembayaran** (catatan "Simulasi pembayaran - tidak ada uang asli", nomor pesanan, tutor, jumlah sesi, total) → **Konfirmasi pembayaran** → kembali ke pesanan berstatus Dibayar dengan pesan sukses | ☐ | ☐ |
 | Tekan **Konfirmasi pembayaran** dua kali cepat: tetap satu pembayaran berhasil | ☐ | ☐ |
+| **Kode promo** (masuk sebagai agus.setiawan@edulink.test, belum pernah memesan): isi `BIMBEL10` → **Periksa pesanan** menampilkan harga normal, potongan, total yang harus dibayar → konfirmasi → detail pesanan, tombol **Bayar**, halaman konfirmasi pembayaran, dan riwayat **Pembayaran** menagih total setelah potongan | ☐ | ☐ |
+| Kode promo ditolak dengan pesan jelas: kode salah ketik, dan `BIMBEL10` untuk Siti ("hanya untuk pesanan pertama") | ☐ | ☐ |
 | Coba juga **Gagalkan pembayaran** pada pesanan lain, lalu bayar ulang; dan **Batal, kembali ke pesanan** | ☐ | ☐ |
 | Detail pesanan dibayar: daftar sesi, "Tutor belum membagikan tautan meeting", tombol **Chat tutor via WhatsApp** | ☐ | ☐ |
 | Setelah Andi membagikan tautan: tautan meeting tampil dan bisa diklik | ☐ | ☐ |
@@ -86,6 +88,8 @@ Centang kolom **HP** dan **Desktop** setelah dicek.
 | **Kelola tutor**: ubah mata pelajaran dengan alasan | ☐ | ☐ |
 | **Data pengguna**: nonaktifkan lalu aktifkan akun, dengan alasan | ☐ | ☐ |
 | **Komisi**: ubah persentase | ☐ | ☐ |
+| **Kode promo**: daftar kode dengan terpakai/kuota, buat kode baru (huruf kecil dan spasi dirapikan jadi huruf besar), ubah persentase/kuota/masa berlaku, nonaktifkan lalu aktifkan; tombol Hapus hanya ada untuk kode yang belum pernah dipakai | ☐ | ☐ |
+| **Ringkasan**, **Unduh CSV**, **Cetak**: Potongan promo dan Pendapatan komisi bersih tampil (bisa negatif, bertanda minus) | ☐ | ☐ |
 | **Ulasan**: sembunyikan dan tampilkan | ☐ | ☐ |
 
 ## Lewat ngrok (kalau dipakai saat presentasi)

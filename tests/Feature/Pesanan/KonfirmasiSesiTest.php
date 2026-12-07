@@ -239,7 +239,7 @@ class KonfirmasiSesiTest extends TestCase
 
         $csv = $this->actingAs($this->admin)->get(route('admin.laporan.csv', ['periode' => '2026-11']))->getContent();
         $this->assertStringContainsString('KOMISI PLATFORM DIAKUI', $csv);
-        $this->assertMatchesRegularExpression('/;sistem;15;100000;15000\r\n/', $csv);
+        $this->assertMatchesRegularExpression('/;sistem;15;100000;15000;0;15000\r\n/', $csv);
         $this->assertMatchesRegularExpression('/Komisi ditahan[^\r\n]*;45000\r\n/', $csv);
     }
 }

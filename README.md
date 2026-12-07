@@ -34,7 +34,7 @@ Sertakan `--drop-views` setiap kali menjalankan `migrate:fresh` secara manual. D
 
 ```sql
 SELECT * FROM v_tingkat_keberhasilan_pembayaran;
-SELECT * FROM v_laporan_transaksi_harian ORDER BY tanggal;
+SELECT * FROM v_laporan_transaksi_harian ORDER BY tanggal; -- total_komisi - total_potongan = pendapatan bersih platform
 SELECT * FROM v_rating_tutor ORDER BY rata_rating DESC;
 ```
 
@@ -75,6 +75,7 @@ Email (tautan aktivasi, reset kata sandi, notifikasi penting) memakai mailer `lo
 EduLink versi Beta tidak tersambung ke layanan luar sungguhan. Perilaku di bawah ini sama di semua lingkungan (`local`, `production`, `testing`); tidak ada saklar untuk mematikannya.
 
 - **Pembayaran.** Tidak ada payment gateway. Tombol **Bayar** di detail pesanan membuka halaman **Konfirmasi pembayaran** (`/pembayaran/{id}/konfirmasi`) yang menampilkan nomor pesanan, tutor, jumlah sesi, total, dan biaya layanan, dengan catatan "Simulasi pembayaran - tidak ada uang asli". **Konfirmasi pembayaran** menandai pesanan dibayar; **Gagalkan pembayaran** meniru pembayaran yang ditolak, dan orang tua bisa mencoba lagi sebelum batas waktu. Keduanya diproses oleh `PemrosesPembayaran`, layanan yang sama dengan webhook gateway, sehingga aturannya sama: pembayaran setelah batas waktu ditolak dan pesanannya dibatalkan, klik ganda tidak membuat pembayaran ganda, hanya orang tua pemilik pesanan yang bisa membayar, dan komisi dikunci saat pesanan dibayar.
+- **Kode promo (CR-001).** Orang tua bisa mengisi **Kode promo (opsional)** saat memesan. Kode hanya berlaku untuk pesanan pertama (akun yang belum pernah membayar pesanan), sekali per akun, selama kode aktif, masih dalam masa berlaku, dan kuotanya belum habis. Potongan ditanggung platform: orang tua membayar harga normal − potongan, komisi tetap dihitung dari harga normal, dan bagian tutor tidak berubah. Pesanan yang ditolak, dibatalkan, atau kedaluwarsa sebelum dibayar tidak menghabiskan kuota maupun hak promo. Pengembalian dana mengembalikan jumlah yang benar-benar dibayar per sesi. Admin mengelola kode di **Kode promo** (`/admin/kode-promo`); seeder membuat `BIMBEL10` (10%, kuota 50, sampai akhir tahun depan) sekali saja, juga pada database yang sudah terisi.
 - **Webhook gateway.** `POST /webhooks/payment` tetap ada untuk gateway yang disambungkan kelak dan diperiksa dengan tanda tangan HMAC (`APP_KEY`). Halaman pembayaran tidak memakainya.
 - **Email.** Tautan aktivasi tutor internal dan tautan reset kata sandi dikirim lewat mailer yang dikonfigurasi (`log`), **dan** ditampilkan di layar setelah formulir dikirim, karena belum ada kotak masuk sungguhan. Tautan reset untuk akun admin tidak pernah ditampilkan di layar.
 - **Layanan video.** Sesi online memakai tautan Google Meet, Zoom, atau layanan lain milik tutor sendiri, yang dibagikan tutor dari detail pesanan.
@@ -135,6 +136,7 @@ Aplikasi mempercayai header `X-Forwarded-*` hanya dari proxy di mesin yang sama 
 | Admin | admin@edulink.test | admin12345 | Admin Dewi Lestari |
 | Orang tua | siti.aminah@edulink.test | orangtua123 | Anak: Nadia (SD) dan Raka (SMP); punya pesanan di semua status |
 | Orang tua | budi.santoso@edulink.test | orangtua123 | Anak: Dimas (SMA) |
+| Orang tua tanpa pesanan | agus.setiawan@edulink.test (dan orang tua lain dari `DataUjiTambahanSeeder`) | orangtua123 | Belum pernah memesan, jadi bisa mencoba kode promo `BIMBEL10` |
 | Tutor terverifikasi | rina.marlina@edulink.test | tutor12345 | Permintaan baru, sesi lewat yang belum dicatat (pesanan online tanpa tautan meeting), sesi yang disanggah dan menunggu admin, saldo tersedia, dan dana ditahan; tidak ada pencairan menunggu, jadi bisa mengajukan saat demo |
 | Tutor terverifikasi | andi.pratama@edulink.test | tutor12345 | Pesanan di semua status, sesi kemarin yang menunggu konfirmasi Budi, tautan Meet sudah diisi, saldo tersedia tanpa pengajuan menunggu |
 | Tutor terverifikasi | dewi.anggraini@edulink.test | tutor12345 | Sesi hari ini (satu jam lagi saat data disiapkan), sesi yang dikonfirmasi otomatis, sesi besok dengan tautan Zoom khusus (untuk pengingat H-1) |

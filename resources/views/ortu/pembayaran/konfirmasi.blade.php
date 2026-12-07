@@ -19,9 +19,15 @@
 
         <div class="mt-5 border-t-2 border-dashed border-pensil/25 pt-4">
             <p class="flex items-baseline justify-between gap-4 text-[0.9375rem]">
-                <span>Biaya les ({{ Format::rupiah($pesanan->tarif_per_jam) }} per jam)</span>
+                <span>Harga normal ({{ Format::rupiah($pesanan->tarif_per_jam) }} per jam)</span>
                 <span class="angka">{{ Format::rupiah($pesanan->total_biaya) }}</span>
             </p>
+            @if ($pesanan->punyaPotongan())
+                <p class="mt-1 flex items-baseline justify-between gap-4 text-[0.9375rem]">
+                    <span>Potongan promo {{ $pesanan->promo?->kode }}</span>
+                    <span class="angka">−{{ Format::rupiah($pesanan->potongan) }}</span>
+                </p>
+            @endif
             <p class="mt-1 flex items-baseline justify-between gap-4 text-[0.9375rem]">
                 <span>Biaya layanan</span>
                 <span>Tidak ada</span>

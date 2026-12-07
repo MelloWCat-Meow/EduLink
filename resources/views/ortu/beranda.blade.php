@@ -47,7 +47,7 @@
                         <li class="py-3">
                             <p class="font-bold">Bayar {{ $pesanan->mapel->label() }} untuk {{ $pesanan->siswa->nama }}</p>
                             <p class="text-[0.9375rem]">
-                                {{ $pesanan->tutor->nama }} sudah menerima. Total <span class="angka font-bold">{{ Format::rupiah($pesanan->total_biaya) }}</span>.
+                                {{ $pesanan->tutor->nama }} sudah menerima. Total <span class="angka font-bold">{{ Format::rupiah($pesanan->totalDibayar()) }}</span>{{ $pesanan->punyaPotongan() ? ' setelah potongan promo' : '' }}.
                                 Batas bayar {{ Format::sisaWaktu($pesanan->ditahan_hingga) }} ({{ Format::waktu($pesanan->ditahan_hingga) }}).
                             </p>
                             <a href="{{ route('pesanan.show', $pesanan) }}#bayar" class="tombol mt-2 min-h-10 text-[0.9375rem]">Bayar sekarang</a>
