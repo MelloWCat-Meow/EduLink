@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureStatusTutor;
 use App\Http\Middleware\JalankanTugasTerjadwal;
 use App\Http\Middleware\LepasPenahananKedaluwarsa;
 use App\Http\Middleware\PastikanAkunAktif;
+use App\Http\Middleware\PastikanModeQa;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'peran' => EnsurePeran::class,
             'status-tutor' => EnsureStatusTutor::class,
             'lepas-penahanan' => LepasPenahananKedaluwarsa::class,
+            'mode-qa' => PastikanModeQa::class,
         ]);
 
         // A tunnel such as ngrok runs on this machine and forwards HTTPS as plain

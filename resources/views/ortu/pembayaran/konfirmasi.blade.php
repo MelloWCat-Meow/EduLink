@@ -53,5 +53,16 @@
         </div>
 
         <p class="mt-4 text-[0.875rem] text-pensil-muda">"Gagalkan pembayaran" meniru pembayaran yang ditolak bank. Pesanan tetap menunggu pembayaran sampai batas waktu.</p>
+
+        @if (\App\Support\ModeQa::aktif())
+            <div class="mt-6 border-2 border-dashed border-pensil/40 bg-sticky px-4 py-3 print:hidden">
+                <p class="font-bold">Alat QA: pembayaran</p>
+                <p class="text-[0.875rem] text-pensil-muda">Kegagalan bank: pakai "Gagalkan pembayaran" di atas. Pembayaran terlambat: batas waktu dilewatkan lalu pembayaran berhasil dikirim, dan aturan aplikasi akan menolaknya.</p>
+                <form method="post" action="{{ route('qa.pembayaran.terlambat', $pembayaran) }}" class="mt-2">
+                    @csrf
+                    <button type="submit" class="tombol-garis min-h-10">Simulasikan pembayaran terlambat</button>
+                </form>
+            </div>
+        @endif
     </x-dasbor.panel>
 </x-dasbor.layout>

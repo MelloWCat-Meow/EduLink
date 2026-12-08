@@ -172,6 +172,21 @@ Alur pendaftaran tutor:
 - **Eksternal:** daftar di `/daftar-tutor`, isi lima langkah, kirim, lalu admin menyetujui di **Verifikasi tutor**. Tutor itu kemudian tampil di `/tutor`.
 - **Internal:** buka `/aktivasi-tutor` dengan `lestari.putri@edulink.test`, lalu buka tautan aktivasi yang tampil di layar (juga tercatat di log email), buat kata sandi, lengkapi tarif, kecamatan, dan jadwal, lalu kirim. Admin kemudian menyetujuinya.
 
+## Branch pengujian QA
+
+Branch ini dipakai untuk pengujian alur oleh QA lewat ngrok dan tidak di-merge ke `main` atau `dev`. Dengan `EDULINK_QA=true` (dan `APP_ENV` bukan `production`), aplikasi menampilkan pita QA dan panel `/qa`:
+- ganti akun tanpa kata sandi;
+- mesin waktu yang hanya menggeser waktu sesi atau batas waktu, lalu membiarkan aturan aplikasi mengubah status;
+- tautan email terbaru;
+- atur ulang data dan data uji siap pakai.
+
+Tanpa `EDULINK_QA`, semua itu tidak ada dan `/qa` menjawab 404.
+
+- Menyiapkan dan membagikan lewat ngrok: [docs/qa/menjalankan-untuk-qa.md](docs/qa/menjalankan-untuk-qa.md), atau langsung `bin/qa-mulai.sh https://alamat-ngrok` dengan `.env.qa` dari `.env.qa.example`.
+- Langkah uji alur (1) sampai (10) beserta cabangnya: [docs/qa/alur-uji.md](docs/qa/alur-uji.md).
+
+Siapa pun yang memegang alamat ngrok bisa masuk sebagai akun mana pun. Bagikan hanya ke penguji dan matikan tunnel setelah selesai.
+
 ## Test
 
 ```bash

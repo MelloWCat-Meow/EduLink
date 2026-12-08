@@ -2,9 +2,10 @@
 @use('App\Http\Requests\Ortu\PesanTutorRequest')
 
 @php
-    // Earliest valid start date (tomorrow or later) for each weekly slot.
-    $mulaiTercepat = $jadwalTersedia->mapWithKeys(function ($jadwal) {
-        $tanggal = now()->addDay()->startOfDay();
+    // Earliest valid start date (tomorrow or later; today too in Mode QA) for each weekly slot.
+    $hariPertama = \App\Support\ModeQa::aktif() ? now()->startOfDay() : now()->addDay()->startOfDay();
+    $mulaiTercepat = $jadwalTersedia->mapWithKeys(function ($jadwal) use ($hariPertama) {
+        $tanggal = $hariPertama->copy();
         while ($tanggal->isoWeekday() !== $jadwal->hari->isoWeekday()) {
             $tanggal->addDay();
         }
@@ -107,7 +108,7 @@
                         </x-dasbor.field>
 
                         <x-dasbor.field name="tanggal_mulai" label="Sesi pertama" hint="Harus hari yang sama dengan jadwal.">
-                            <input id="isian-tanggal_mulai" name="tanggal_mulai" type="date" value="{{ $isi('tanggal_mulai') }}" min="{{ now()->addDay()->toDateString() }}" class="kontrol"
+                            <input id="isian-tanggal_mulai" name="tanggal_mulai" type="date" value="{{ $isi('tanggal_mulai') }}" min="{{ $hariPertama->toDateString() }}" class="kontrol"
                                    aria-describedby="isian-tanggal_mulai-petunjuk @error('tanggal_mulai') isian-tanggal_mulai-galat @enderror" @error('tanggal_mulai') aria-invalid="true" @enderror>
                         </x-dasbor.field>
 

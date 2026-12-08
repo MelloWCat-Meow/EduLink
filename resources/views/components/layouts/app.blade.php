@@ -21,6 +21,8 @@
     <body>
         <a href="#konten" class="lewati">Lewati ke konten utama</a>
 
+        <x-qa.pita />
+
         {{ $slot }}
     </body>
 </html>

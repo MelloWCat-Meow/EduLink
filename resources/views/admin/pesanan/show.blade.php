@@ -8,6 +8,8 @@
 
     <div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <div class="space-y-8">
+            <x-qa.mesin-waktu :pesanan="$pesanan" />
+
             <x-dasbor.panel heading="Rincian dan biaya">
                 <x-dasbor.rincian-pesanan :pesanan="$pesanan">
                     @if ($pesanan->komisi)

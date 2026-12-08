@@ -16,6 +16,21 @@ return [
     'versi' => 'v0.9 Beta',
 
     /*
+    |--------------------------------------------------------------------------
+    | Mode QA
+    |--------------------------------------------------------------------------
+    |
+    | Testing aids for the QA branch: the QA ribbon, the /qa panel (quick
+    | account switch, data reset, latest emailed links), the time machine on
+    | order pages and today as a start date. On only with EDULINK_QA=true,
+    | and never with APP_ENV=production, whatever EDULINK_QA says.
+    | App\Support\ModeQa::aktif() is the single check.
+    |
+    */
+
+    'qa' => filter_var($isi('EDULINK_QA'), FILTER_VALIDATE_BOOL) && env('APP_ENV', 'production') !== 'production',
+
+    /*
     | Version of the Terms (/syarat-ketentuan) and Privacy Policy
     | (/kebijakan-privasi) a new account agrees to. Change it whenever either
     | document changes; it is stored in akun_pengguna.versi_kebijakan.

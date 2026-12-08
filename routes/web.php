@@ -31,6 +31,8 @@ use App\Http\Controllers\Ortu\PembayaranController;
 use App\Http\Controllers\Ortu\PesananController;
 use App\Http\Controllers\Ortu\PesanTutorController;
 use App\Http\Controllers\Ortu\UlasanController;
+use App\Http\Controllers\Qa\MesinWaktuController;
+use App\Http\Controllers\Qa\PanelQaController;
 use App\Http\Controllers\Simulasi\WebhookPembayaranController;
 use App\Http\Controllers\Tutor\AktivasiController;
 use App\Http\Controllers\Tutor\BerandaTutorController;
@@ -264,3 +266,25 @@ Route::view('/syarat-ketentuan', 'dokumen.syarat-ketentuan')->name('syarat');
 | does not go through it. Requests are authorized by their HMAC signature.
 */
 Route::post('/webhooks/payment', WebhookPembayaranController::class)->name('webhooks.payment');
+
+/*
+| Mode QA (testing branch only): 404 unless EDULINK_QA=true and not
+| production (PastikanModeQa). The panel is open to guests so testers can
+| sign in as any sample account; the time machine needs a signed-in account.
+*/
+Route::middleware('mode-qa')->prefix('qa')->name('qa.')->group(function (): void {
+    Route::get('/', [PanelQaController::class, 'index'])->name('panel');
+    Route::post('/masuk/{akun}', [PanelQaController::class, 'masuk'])->name('masuk');
+    Route::post('/atur-ulang', [PanelQaController::class, 'aturUlang'])->name('atur-ulang');
+    Route::post('/siapkan-data', [PanelQaController::class, 'siapkanData'])->name('siapkan-data');
+    Route::post('/tugas', [PanelQaController::class, 'tugas'])->name('tugas');
+
+    Route::middleware('auth')->group(function (): void {
+        Route::post('/sesi/{sesi}/majukan', [MesinWaktuController::class, 'majukanSesi'])->name('sesi.majukan');
+        Route::post('/sesi/{sesi}/lewatkan-konfirmasi', [MesinWaktuController::class, 'lewatkanKonfirmasi'])->name('sesi.lewatkan-konfirmasi');
+        Route::post('/pesanan/{pesanan}/majukan-sesi', [MesinWaktuController::class, 'majukanSemuaSesi'])->name('pesanan.majukan-sesi');
+        Route::post('/pesanan/{pesanan}/lewatkan-batas', [MesinWaktuController::class, 'lewatkanTahan'])->name('pesanan.lewatkan-batas');
+        Route::post('/jadwal-ulang/{permintaan}/lewatkan-batas', [MesinWaktuController::class, 'lewatkanJadwalUlang'])->name('jadwal-ulang.lewatkan-batas');
+        Route::post('/pembayaran/{pembayaran}/terlambat', [MesinWaktuController::class, 'bayarTerlambat'])->name('pembayaran.terlambat');
+    });
+});

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\AkunPengguna;
+use App\Support\ModeQa;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -35,5 +36,10 @@ class DatabaseSeeder extends Seeder
             PesananContohSeeder::class,
             DataUjiTambahanSeeder::class,
         ]);
+
+        // QA branch: extra data for every step of the flow (see DataQaSeeder).
+        if (ModeQa::aktif()) {
+            $this->call(DataQaSeeder::class);
+        }
     }
 }

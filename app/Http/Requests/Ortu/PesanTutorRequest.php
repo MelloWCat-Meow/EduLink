@@ -10,6 +10,7 @@ use App\Models\MataPelajaran;
 use App\Models\Siswa;
 use App\Models\Tutor;
 use App\Services\PromoPesanan;
+use App\Support\ModeQa;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,8 @@ class PesanTutorRequest extends FormRequest
             'id_jadwal' => ['required', 'string', Rule::exists('jadwal_ketersediaan', 'id_jadwal')->where('id_tutor', $tutor->id_tutor)],
             'mode' => ['required', Rule::enum(ModeBelajar::class)],
             'durasi' => ['required', 'integer', Rule::in(self::PILIHAN_DURASI)],
-            'tanggal_mulai' => ['required', 'date_format:Y-m-d', 'after:today', 'before_or_equal:'.now()->addDays(60)->toDateString()],
+            // Mode QA allows today, so a first session can be held without waiting a day.
+            'tanggal_mulai' => ['required', 'date_format:Y-m-d', ModeQa::aktif() ? 'after_or_equal:today' : 'after:today', 'before_or_equal:'.now()->addDays(60)->toDateString()],
             'jumlah_pertemuan' => ['required', 'integer', 'min:1', 'max:'.self::MAKS_PERTEMUAN],
             'kode_promo' => ['nullable', 'string', 'max:20'],
         ];
@@ -116,6 +118,7 @@ class PesanTutorRequest extends FormRequest
             'tanggal_mulai.required' => 'Isi tanggal sesi pertama.',
             'tanggal_mulai.date_format' => 'Tulis tanggal dengan format yang benar.',
             'tanggal_mulai.after' => 'Tanggal mulai paling cepat besok.',
+            'tanggal_mulai.after_or_equal' => 'Tanggal mulai paling cepat hari ini.',
             'tanggal_mulai.before_or_equal' => 'Tanggal mulai paling lambat 60 hari dari sekarang.',
             'jumlah_pertemuan.required' => 'Isi jumlah pertemuan.',
             'jumlah_pertemuan.integer' => 'Jumlah pertemuan harus angka bulat.',
