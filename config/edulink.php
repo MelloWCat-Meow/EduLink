@@ -13,7 +13,7 @@ return [
     | preview build.
     */
 
-    'versi' => 'v0.9 Beta',
+    'versi' => 'v1.0',
 
     /*
     | Version of the Terms (/syarat-ketentuan) and Privacy Policy
